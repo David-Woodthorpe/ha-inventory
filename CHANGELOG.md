@@ -4,6 +4,13 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
+## 1.14.2 — 2026-11-26
+
+- **Service calendar events now repair themselves.** Saving an item with a next due date creates or
+  updates its all-day event, and the app now reconciles any missed events on startup — for example
+  after adding the calendar option later, or after Home Assistant was unavailable when the item was
+  saved. The item's **Service schedule** card also has a **Sync calendar** button to retry one event.
+
 ## 1.14.1 — 2026-11-15
 
 - **Adding and editing items works again from the Home Assistant sidebar.** A browser security check

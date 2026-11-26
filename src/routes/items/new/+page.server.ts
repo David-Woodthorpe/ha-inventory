@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { waitForServiceCalendarSync } from '$lib/server/calendar';
 import { defaultCurrency } from '$lib/server/config';
 import { ApiError } from '$lib/server/errors';
 import { getItemFormOptions } from '$lib/server/form-options';
@@ -40,6 +41,7 @@ export const actions = {
     const { values, input } = readItemForm(form);
     try {
       const item = createItem(input);
+      if (item.service_next_due) await waitForServiceCalendarSync(item.id);
       redirect(303, intent === 'add_another' ? `/items/new?copy=${item.id}&focus=sku` : `/items/${item.id}`);
     } catch (error) {
       if (error instanceof ApiError) {

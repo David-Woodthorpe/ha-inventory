@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createAttachment, deleteAttachment, getAttachment } from '$lib/server/attachments';
+import { syncServiceCalendarOnce } from '$lib/server/calendar';
 import { serviceCalendarEnabled, serviceCalendarEntity } from '$lib/server/config';
 import { ApiError } from '$lib/server/errors';
 import { adjustStock, deleteItem, getItem, listItemChoices, updateItem } from '$lib/server/items';
@@ -209,6 +210,18 @@ export const actions = {
       return { success: 'Service record deleted' };
     } catch (error) {
       return actionFailure(error);
+    }
+  },
+
+  syncCalendar: async ({ params }: { params: { id: string } }) => {
+    try {
+      await syncServiceCalendarOnce(params.id);
+      return { success: 'Service calendar synchronised' };
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error ? error.message : 'Could not synchronise the service calendar'
+      };
     }
   },
 

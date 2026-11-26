@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Handle } from '@sveltejs/kit';
 import { apiKey } from '$lib/server/config';
 import { jsonResponse } from '$lib/server/http';
+import { ensureServiceCalendarSyncStarted } from '$lib/server/calendar';
 import { ensureMqttStarted, requestMqttSync } from '$lib/server/mqtt';
 
 function keysMatch(provided: string, expected: string): boolean {
@@ -19,6 +20,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   // request. It reads the Supervisor's MQTT service or the MQTT_* environment
   // variables and is a no-op when neither is configured.
   ensureMqttStarted();
+
+  // Backfill service-calendar events that were missed while the calendar was
+  // not configured, or while Home Assistant was unreachable.
+  ensureServiceCalendarSyncStarted();
 
   // Health checks (including the Home Assistant watchdog) must work even when
   // the API key is enabled.

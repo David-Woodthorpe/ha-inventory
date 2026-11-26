@@ -388,8 +388,11 @@ and Core proxy without any extra credentials. For plain Docker, set
 `HA_CALENDAR_ENTITY`, `HA_URL` and `HA_TOKEN` (a long-lived access token)
 instead. The app creates one all-day event per scheduled item, updates it when
 the item or its due date changes, and removes it when the schedule is cleared or
-the item is deleted. Calendar failures are logged and never block an inventory
-change; the inventory remains fully usable without Home Assistant.
+the item is deleted. Saving an item with a due date creates or updates its event
+immediately. After a restart the app also reconciles any missed events, and the
+item's **Service schedule** card has a **Sync calendar** button to retry one
+event. Calendar failures are logged and never block an inventory change; the
+inventory remains fully usable without Home Assistant.
 
 Home Assistant snapshots stop the add-on first (`backup: cold`) so the SQLite
 database is copied consistently. See [DOCS.md](DOCS.md) for add-on-specific

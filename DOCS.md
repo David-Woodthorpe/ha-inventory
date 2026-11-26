@@ -243,8 +243,11 @@ The add-on declares `homeassistant_api: true`, so it reaches Core through the
 Supervisor proxy using `SUPERVISOR_TOKEN`; no token needs to be copied. Each
 scheduled item gets one all-day event. The event is updated when the item, its
 notes or its due date changes, and removed when the schedule is cleared or the
-item is deleted. Calendar errors are written to the add-on log and never block
-an inventory change.
+item is deleted. Saving an item with a due date creates or updates its event
+immediately. After a restart the app also reconciles missed events, and the
+item's **Service schedule** card has a **Sync calendar** button to retry one
+event. Calendar errors are written to the add-on log and never block an
+inventory change.
 
 For plain Docker, set `HA_CALENDAR_ENTITY`, `HA_URL` and `HA_TOKEN` (a
 long-lived access token) instead. The app talks to the Home Assistant REST and

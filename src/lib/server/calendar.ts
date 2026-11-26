@@ -2,6 +2,7 @@ import {
   homeAssistantToken,
   homeAssistantUrl,
   publicBaseUrl,
+  serviceCalendarEnabled,
   serviceCalendarEntity
 } from './config';
 import { db, nowIso } from './db';
@@ -406,12 +407,100 @@ export async function syncServiceCalendar(itemId: string): Promise<void> {
   }
 }
 
+const inFlightSyncs = new Map<string, Promise<void>>();
+
+/**
+ * Run one calendar sync per item at a time. A save, a manual retry and the
+ * startup reconcile can all ask for the same item; they share one request.
+ */
+export function syncServiceCalendarOnce(itemId: string): Promise<void> {
+  const existing = inFlightSyncs.get(itemId);
+  if (existing) return existing;
+  const promise = syncServiceCalendar(itemId).finally(() => {
+    inFlightSyncs.delete(itemId);
+  });
+  inFlightSyncs.set(itemId, promise);
+  return promise;
+}
+
 /** Fire-and-forget sync used by item and service-record mutations. */
 export function requestServiceCalendarSync(itemId: string): void {
-  if (!serviceCalendarEntity) return;
-  void syncServiceCalendar(itemId).catch((error) => {
+  if (!serviceCalendarEnabled) return;
+  void syncServiceCalendarOnce(itemId).catch((error) => {
     console.warn('[calendar] Could not sync the service calendar', error);
   });
+}
+
+/**
+ * Wait briefly for the sync started by a save. The request keeps running if it
+ * outlives the timeout, so a slow or unavailable Home Assistant never blocks
+ * the inventory change for long.
+ */
+export async function waitForServiceCalendarSync(
+  itemId: string,
+  timeoutMs = 3000
+): Promise<void> {
+  if (!serviceCalendarEnabled) return;
+  await Promise.race([
+    syncServiceCalendarOnce(itemId),
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))
+  ]).catch(() => {
+    // syncServiceCalendarOnce logs its own failure; the save still succeeds.
+  });
+}
+
+let backfillStarted = false;
+
+/**
+ * Reconcile service events for items whose calendar mapping is missing, points
+ * at a different calendar, or has a different due date. Runs once in the
+ * background at startup so a calendar configured after an item was saved, or a
+ * sync that failed while Home Assistant was unavailable, repairs itself.
+ *
+ * Only items whose stored mapping disagrees with the item are touched, so a
+ * normal restart does not make a request for every scheduled item.
+ */
+export function ensureServiceCalendarSyncStarted(): void {
+  if (backfillStarted || !serviceCalendarEnabled) return;
+  backfillStarted = true;
+
+  const rows = db
+    .prepare(
+      `SELECT i.id
+       FROM items i
+       LEFT JOIN service_calendar_events c ON c.item_id = i.id
+       WHERE (
+         i.service_next_due IS NOT NULL AND (
+           c.item_id IS NULL OR
+           c.due_date <> i.service_next_due OR
+           c.entity_id <> ?
+         )
+       ) OR (
+         i.service_next_due IS NULL AND c.item_id IS NOT NULL
+       )`
+    )
+    .all(serviceCalendarEntity) as Array<{ id: string }>;
+
+  if (rows.length === 0) return;
+
+  void (async () => {
+    let synced = 0;
+    let failed = 0;
+    for (const row of rows) {
+      try {
+        await syncServiceCalendarOnce(row.id);
+        synced += 1;
+      } catch (error) {
+        failed += 1;
+        console.warn(`[calendar] Could not reconcile the service event for item ${row.id}`, error);
+      }
+      // Space out a large backfill so it does not flood Home Assistant.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    console.log(
+      `[calendar] Reconciled ${synced} service event(s)${failed ? `, ${failed} failed` : ''}`
+    );
+  })();
 }
 
 /**

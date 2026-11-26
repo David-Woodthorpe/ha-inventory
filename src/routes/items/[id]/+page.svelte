@@ -264,6 +264,14 @@
           <Icon name="edit" size={14} />
           Edit schedule
         </a>
+        {#if data.serviceCalendarEnabled && item.service_next_due}
+          <form method="POST" action="?/syncCalendar">
+            <button class="btn btn-sm" type="submit">
+              <Icon name="calendar" size={14} />
+              Sync calendar
+            </button>
+          </form>
+        {/if}
       </div>
     </div>
 

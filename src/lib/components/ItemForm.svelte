@@ -282,8 +282,8 @@
             placeholder="Maintenance instructions, lubricants, replacement parts…"
           >{values.service_notes}</textarea>
           <span class="hint">
-            When a Home Assistant calendar is configured, the next due date is added as an all-day
-            event and moved forward automatically after each service.
+            When a Home Assistant calendar is configured, saving adds the next due date as an
+            all-day event and moves it forward automatically after each service.
           </span>
         </div>
       </div>
