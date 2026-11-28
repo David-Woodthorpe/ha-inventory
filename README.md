@@ -52,6 +52,9 @@ Workshop
   The component's stock drops immediately and the host item records what is installed. Return it
   to stock with one click when it is removed.
 - **Photos and documents** — upload images, datasheets, manuals and receipts to items or locations.
+- **Camera capture** — take a photo for an item or location without leaving the app: live preview
+  from a mounted webcam or the device camera, a switch between several cameras, and the phone's
+  camera app when a live stream is unavailable. The chosen shot is shown as a thumbnail before upload.
 - **Service history** — optionally log maintenance per item with a date, notes, cost and receipt or
   document uploads. Each record is kept as a dated history.
 - **Recurring service schedule** — set an interval in months and a next due date. Logging a service

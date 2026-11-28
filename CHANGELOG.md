@@ -4,6 +4,19 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
+## 1.15.0 — 2026-11-28
+
+- **Take the photo from the app.** The photo upload on an item or location has a new **Take photo**
+  button. Open it for a live preview and capture a frame, so a phone, tablet or a webcam on an
+  overhead arm can add a picture without leaving the page. When more than one camera is connected,
+  pick the one you want, and on a phone the camera app is used when the browser will not share a live
+  stream.
+- **Check the shot before uploading.** The upload form now shows a thumbnail of the chosen photo, so
+  a blurry or wrong picture can be replaced before anything is saved.
+- **Live camera needs HTTPS.** Browsers only share a camera over HTTPS or `localhost` — the Home
+  Assistant panel qualifies, a plain `http://` LAN address does not. There the button opens the
+  phone's camera app instead, and choosing files still works as before.
+
 ## 1.14.2 — 2026-11-26
 
 - **Service calendar events now repair themselves.** Saving an item with a next due date creates or
