@@ -4,7 +4,7 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
-## Unreleased
+## 1.16.0 — 2026-12-22
 
 - **Scan a drawer to see what’s in it.** Print QR labels from **Locations**, or from any single
   location, then tap **Scan** at the top of the app. It works inside Home Assistant with nothing to
