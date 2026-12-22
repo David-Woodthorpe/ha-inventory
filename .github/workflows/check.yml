@@ -1,0 +1,75 @@
+name: Check
+
+# Tests every pull request, and main after a merge. Nothing is published.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  types:
+    name: Type-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Same flags as the Dockerfile.
+      - run: npm ci --legacy-peer-deps
+      - run: npm run check
+
+  container:
+    name: Container (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The architectures config.yaml offers, each on its own hardware.
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t inventory:check .
+      - name: Start
+        run: docker run -d --name inventory -p 127.0.0.1:3000:3000 inventory:check
+      - name: Check that it responds
+        run: |
+          base=http://127.0.0.1:3000
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$base/api/v1/health" -o health.json
+          for page in / /items /locations /locations/labels /llms.txt; do
+            curl -fsS -o /dev/null "$base$page"
+            echo "ok $page"
+          done
+
+          # The version is written in three places, and Home Assistant offers an
+          # update only when the one in config.yaml changes.
+          app=$(jq -r .version health.json)
+          package=$(jq -r .version package.json)
+          addon=$(sed -n 's/^version: *"\(.*\)"/\1/p' config.yaml)
+          echo "app $app, package.json $package, config.yaml $addon"
+          if [ "$app" != "$package" ] || [ "$app" != "$addon" ]; then
+            echo "::error::The version must match in src/lib/server/config.ts, package.json and config.yaml"
+            exit 1
+          fi
+      - name: Show the container log
+        if: always()
+        run: docker logs inventory
