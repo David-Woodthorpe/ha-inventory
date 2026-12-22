@@ -29,6 +29,7 @@
   const customEntries = $derived(Object.entries(item.custom_fields));
   const qtyClass = $derived(quantityClass(item.quantity, item.low_stock));
   const stockedLots = $derived(item.stock.filter((lot) => lot.quantity > 0));
+  const storedLocationCount = $derived(stockedLots.filter((lot) => lot.location_id).length);
 
   /** One entry per host, so several allocations to the same item read as one. */
   const signedOutHosts = $derived(
@@ -111,7 +112,7 @@
     {/if}
   </div>
 
-  <div class="page-actions">
+  <div class="page-actions item-page-actions">
     <a class="btn" href={h(`/items/${item.id}/edit`)}>
       <Icon name="edit" size={15} />
       Edit
@@ -120,13 +121,13 @@
       <Icon name="plus" size={15} />
       Add another
     </a>
-    <form method="POST" action="?/archive">
+    <form class="item-secondary-action" method="POST" action="?/archive">
       <button class="btn" type="submit">
         <Icon name="archive" size={15} />
         {item.archived ? 'Restore' : 'Archive'}
       </button>
     </form>
-    <form method="POST" action="?/delete" onsubmit={confirmDelete}>
+    <form class="item-secondary-action" method="POST" action="?/delete" onsubmit={confirmDelete}>
       <button class="btn btn-danger" type="submit">
         <Icon name="trash" size={15} />
         Delete
@@ -147,6 +148,23 @@
   </div>
 {/if}
 
+<div class="item-stock-shortcuts">
+  <div class="item-stock-overview">
+    <span class="item-stock-total {qtyClass}">{formatNumber(item.quantity)} {item.unit}</span>
+    <span class="muted small">on hand</span>
+    <div class="item-stock-location">
+      {#if storedLocationCount > 1}
+        <a class="link" href="#item-locations">{plural(storedLocationCount, 'storage location')}</a>
+      {:else if item.location}
+        <a class="link" href={h(`/locations/${item.location.id}`)}>{item.location.path_label}</a>
+      {:else}
+        <span class="muted">No location assigned</span>
+      {/if}
+    </div>
+  </div>
+  <a class="btn" href="#item-stock">Adjust stock</a>
+</div>
+
 <div class="split">
   <div class="stack">
     <div class="card">
@@ -154,7 +172,7 @@
         <div class="gallery">
           <div class="gallery-main">
             {#if currentPhoto}
-              <a href={h(currentPhoto.url)} target="_blank" rel="noreferrer" style="display: contents;">
+              <a class="item-photo-link" href={h(currentPhoto.url)} target="_blank" rel="noreferrer">
                 <img src={h(currentPhoto.url)} alt={currentPhoto.caption ?? item.name} />
               </a>
             {:else if item.category_image_url}
@@ -645,7 +663,7 @@
   </div>
 
   <div class="stack">
-    <div class="card">
+    <div class="card item-anchor" id="item-stock" tabindex="-1">
       <div class="card-head">
         <h2>Stock</h2>
         <span class="hint">per {item.unit}</span>
@@ -728,7 +746,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card item-anchor" id="item-locations" tabindex="-1">
       <div class="card-head">
         <h2>Storage by location</h2>
         <span class="hint">{plural(item.stock.length, 'location')}</span>
@@ -1057,6 +1075,80 @@
 </div>
 
 <style>
+  .item-stock-shortcuts {
+    display: none;
+  }
+
+  .item-anchor {
+    scroll-margin-top: 76px;
+  }
+
+  .item-photo-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .item-photo-link:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (max-width: 720px) {
+    .item-page-actions {
+      gap: 8px;
+    }
+
+    .item-page-actions .item-secondary-action {
+      display: none;
+    }
+
+    .item-stock-shortcuts {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .item-stock-overview {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+
+    .item-stock-total {
+      font-size: 19px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-stock-location {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .item-stock-location a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    .item-stock-shortcuts .btn,
+    .item-page-actions .btn {
+      min-height: 44px;
+    }
+
+    .gallery-main {
+      height: clamp(112px, 36vw, 180px);
+      aspect-ratio: auto;
+      background: var(--surface-2);
+    }
+  }
 
   .rack-here {
     display: flex;

@@ -101,6 +101,12 @@
     </p>
   </div>
   <div class="page-actions">
+    {#if data.tree.length}
+      <a class="btn" href={h('/locations/labels')}>
+        <Icon name="printer" size={15} />
+        QR labels
+      </a>
+    {/if}
     <a class="btn btn-primary" href={h('/locations/new')}>
       <Icon name="plus" size={16} />
       New location

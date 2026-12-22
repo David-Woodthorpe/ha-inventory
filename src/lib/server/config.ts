@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { env } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 
 const root = process.cwd();
 
@@ -54,7 +55,8 @@ export const maxUploadBytes = Math.max(1, Number(maxUploadMb) || 50) * 1024 * 10
 export const defaultCurrency = (env.DEFAULT_CURRENCY || optionText('default_currency') || 'GBP').toUpperCase();
 export const pricingEnabled = parseBoolean(env.ENABLE_PRICING) ?? optionBoolean('enable_pricing') ?? true;
 export const apiKey = env.INVENTORY_API_KEY || optionText('api_key');
-export const publicBaseUrl = (env.PUBLIC_BASE_URL || optionText('public_url')).replace(/\/+$/, '');
+// SvelteKit leaves PUBLIC_* variables out of the private environment.
+export const publicBaseUrl = (publicEnv.PUBLIC_BASE_URL || optionText('public_url')).replace(/\/+$/, '');
 
 function topicPrefix(value: string, fallback: string): string {
   return (value.trim() || fallback).replace(/^\/+|\/+$/g, '');

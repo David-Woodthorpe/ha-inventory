@@ -107,6 +107,10 @@
       <Icon name="plus" size={15} />
       Add sublocation
     </a>
+    <a class="btn" href={h(`/locations/labels?in=${location.id}`)}>
+      <Icon name="printer" size={15} />
+      {data.children.length ? 'QR labels' : 'QR label'}
+    </a>
     <form method="POST" action="?/toggleStaging">
       <button class="btn" type="submit">
         <Icon name="box" size={15} />
@@ -175,9 +179,10 @@
       </details>
     </div>
 
-    <div class="card">
+    <!-- Printed QR labels link to #contents, so keep this id stable. -->
+    <div class="card" id="contents" style="scroll-margin-top: 76px;">
       <div class="card-head">
-        <h2>Items in this location</h2>
+        <h2>Items in {location.name}</h2>
         <div class="row" style="gap: 12px;">
           <a class="link small" href={h(`/items?location=${location.id}`)}>View in catalogue</a>
           <a class="link small" href={h(`/items/new?location=${location.id}`)}>

@@ -7,7 +7,9 @@
     name = 'location_id',
     emptyLabel = 'Unassigned',
     id = 'location_id',
-    fullPath = false
+    fullPath = false,
+    label,
+    onchange
   }: {
     locations: Location[];
     value?: string | null;
@@ -15,12 +17,14 @@
     emptyLabel?: string;
     id?: string;
     fullPath?: boolean;
+    label?: string;
+    onchange?: (event: Event) => void;
   } = $props();
 
   const indent = (depth: number) => '— '.repeat(Math.max(0, depth));
 </script>
 
-<select {id} {name} class="select">
+<select {id} {name} class="select" aria-label={label} {onchange}>
   <option value="">{emptyLabel}</option>
   {#each locations as location (location.id)}
     <option value={location.id} selected={location.id === (value ?? '')}>

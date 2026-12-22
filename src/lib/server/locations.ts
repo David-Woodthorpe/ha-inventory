@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { db, nowIso, transaction } from './db';
 import { conflict, notFound, badRequest } from './errors';
@@ -141,6 +142,11 @@ export function getLocation(id: string): Location {
   const location = getLocations().find((entry) => entry.id === id);
   if (!location) throw notFound('Location', id);
   return location;
+}
+
+/** For pages: a missing location is a 404 page, for example after scanning an old label. */
+export function getLocationForPage(id: string): Location {
+  return getLocationOrNull(id) ?? error(404, 'This location no longer exists');
 }
 
 export function getLocationOrNull(id: string | null | undefined): Location | null {
