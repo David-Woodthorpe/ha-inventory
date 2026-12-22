@@ -21,8 +21,16 @@ Workshop
 
 ## Features
 
+- **Phone-friendly inventory lookup** — search and open items without scrolling past every filter.
+  Select items to reveal the batch-move controls, tap the low-stock shortcut on Overview, and jump
+  from an item’s stock summary straight to its stock controls or storage locations.
 - **Arbitrarily nested locations** — rooms, shelves, drawers, bins; move a branch without breaking it.
   A location's sublocations fold away by default, so a rack of a hundred bins still fits on one screen.
+- **QR labels and scanner** — print a label for one drawer, a whole cabinet or every location, in
+  three sizes. The **Scan** button opens that location’s contents, and **Scan drawer** picks the
+  destination of a batch move. Live scanning needs HTTPS; on plain HTTP it reads a photo. A phone’s
+  normal camera can open labels too when they carry a stable address: `PUBLIC_BASE_URL`
+  (`public_url` in the add-on), or otherwise the address you opened the app at.
 - **Drawer maps** — give any container a grid (a 42 mm Gridfinity drawer is 5 × 8) and drag its bins
   into place, toggling each between portrait and landscape to fit. Bins are ordinary locations, so
   their items, photos and history travel with them. The map shows used and free cells, and any item
@@ -131,7 +139,7 @@ the variables in your shell, service manager or container instead.
 | `MAX_UPLOAD_MB` | `50` | Maximum size of a single uploaded file or database restore. |
 | `DEFAULT_CURRENCY` | `GBP` | ISO 4217 code used for new items and value totals. |
 | `ENABLE_PRICING` | `true` | Set to `false` to hide price, currency and inventory-value fields in the UI and API. Stored prices are kept. |
-| `PUBLIC_BASE_URL` | *(unset)* | Stable public URL used in `/llms.txt` and the API docs, for example `https://inventory.example.com`. Do not include `/api/v1`. |
+| `PUBLIC_BASE_URL` | *(unset)* | Stable public URL used in `/llms.txt`, the API docs and printed QR labels, for example `https://inventory.example.com`. Do not include `/api/v1`. |
 | `ORIGIN` | *(unset)* | Force the public origin (`scheme://host[:port]`) used by SvelteKit. Usually unnecessary because the runtime wrapper derives it from forwarding headers. |
 | `MQTT_ENABLED` | *(auto)* | Set to `false` to disable Home Assistant MQTT discovery. When unset, discovery is enabled if a broker is configured. |
 | `MQTT_HOST` | *(unset)* | MQTT broker hostname or IP. Setting this enables discovery for plain Docker installs. |
@@ -294,7 +302,7 @@ Add-on options:
 | `default_currency` | `GBP` | Default ISO 4217 currency for new items. |
 | `enable_pricing` | `true` | Set to `false` to hide price, currency and inventory-value fields. Stored prices are kept. |
 | `max_upload_mb` | `50` | Maximum size of a single upload. |
-| `public_url` | *(empty)* | Stable public URL used in `/llms.txt` and the API docs. Leave empty for ingress. |
+| `public_url` | *(empty)* | Stable public URL used in `/llms.txt`, the API docs and printed QR labels. Leave empty if you only use ingress. |
 | `enable_mqtt` | `true` | Publish locations and items to Home Assistant with MQTT discovery. Requires the Mosquitto broker add-on and the MQTT integration. |
 | `mqtt_discovery_prefix` | `homeassistant` | Discovery prefix. Change only if your Home Assistant MQTT integration uses a custom prefix. |
 | `mqtt_topic_prefix` | `inventory` | Prefix for the app's state and availability topics. |

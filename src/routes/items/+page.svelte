@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import type { PageData } from './$types';
   import Icon from '$lib/components/Icon.svelte';
   import ItemThumb from '$lib/components/ItemThumb.svelte';
   import LocationSelect from '$lib/components/LocationSelect.svelte';
+  import ScanDialog from '$lib/components/ScanDialog.svelte';
   import { formatDate, formatMoney, formatNumber, plural } from '$lib/format';
   import { withBase } from '$lib/paths';
 
@@ -11,14 +14,46 @@
 
   const h = (path: string) => withBase(page.data.ingressPath ?? '', path);
   const totalPages = $derived(Math.max(1, Math.ceil(data.total / data.limit)));
+  const activeFilters = $derived(
+    [
+      data.filters.category, data.filters.location, data.filters.tag, data.filters.low,
+      data.filters.archived, data.filters.sort !== 'name'
+    ].filter(Boolean).length
+  );
+  let enhanced = $state(false);
+  let filtersOpen = $state(false);
+  let filterToggle: HTMLButtonElement;
+  let scanner: ScanDialog;
+  let selectedIds = $state<string[]>([]);
+  const allSelected = $derived(data.items.length > 0 && selectedIds.length === data.items.length);
 
-  function submitFilters(event: Event) {
+  onMount(() => {
+    enhanced = true;
+  });
+  afterNavigate(() => {
+    filtersOpen = false;
+    selectedIds = [];
+  });
+
+  function autoApplyFilters(event: Event) {
+    if (filterToggle?.getClientRects().length) return; // Mobile filters apply together.
     const form = (event.currentTarget as HTMLInputElement | HTMLSelectElement).form;
     form?.requestSubmit();
   }
 
-  function pageHref(target: number): string {
+  function catalogueParams(): URLSearchParams {
     const params = new URLSearchParams(page.url.searchParams);
+    params.delete('/move');
+    return params;
+  }
+
+  const moveHref = $derived.by(() => {
+    const params = catalogueParams();
+    return h(`/items?/move${params.size ? `&${params}` : ''}`);
+  });
+
+  function pageHref(target: number): string {
+    const params = catalogueParams();
     params.set('page', String(target));
     return h(`/items?${params.toString()}`);
   }
@@ -31,14 +66,18 @@
 
   const form = $derived(page.form);
 
+  function chooseDestination(id: string): string | void {
+    const select = document.getElementById('move-destination') as HTMLSelectElement | null;
+    if (!select || !data.options.locations.some((location) => location.id === id)) {
+      return 'That location no longer exists. Try another label.';
+    }
+    select.value = id;
+  }
+
   function toggleAll(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    input
-      .closest('form')
-      ?.querySelectorAll<HTMLInputElement>('input[name="item_ids"]')
-      .forEach((box) => {
-        box.checked = input.checked;
-      });
+    selectedIds = (event.currentTarget as HTMLInputElement).checked
+      ? data.items.map((item) => item.id)
+      : [];
   }
 </script>
 
@@ -46,12 +85,8 @@
   <title>Items · Inventory</title>
 </svelte:head>
 
-<div class="page-head">
+<div class="page-head catalogue-head">
   <div>
-    <div class="eyebrow">
-      <Icon name="box" size={13} />
-      Catalogue
-    </div>
     <h1 class="page-title">Items</h1>
     <p class="page-sub">
       {plural(data.total, 'item')}{#if data.filters.q}{' '}matching “{data.filters.q}”{/if}{#if data.filters.low}&nbsp;· low stock{/if}{#if data.filters.archived}&nbsp;· including archived{/if}
@@ -77,7 +112,7 @@
   </div>
 {/if}
 
-<form class="filters" method="GET" action={h('/items')}>
+<form class="filters catalogue-filters" class:enhanced method="GET" action={h('/items')}>
   <div class="search">
     <Icon name="search" size={16} />
     <input
@@ -85,101 +120,131 @@
       type="search"
       name="q"
       value={data.filters.q}
-      placeholder="Search name, SKU, tags, notes…"
+      placeholder="Search items"
       aria-label="Search items"
     />
+    <button class="icon-btn catalogue-search-submit" type="submit" aria-label="Submit search">
+      <Icon name="arrowRight" size={17} />
+    </button>
   </div>
 
-  <select
-    class="select"
-    name="category"
-    aria-label="Filter by category"
-    onchange={submitFilters}
+  <button
+    class="btn catalogue-filter-toggle"
+    type="button"
+    bind:this={filterToggle}
+    aria-expanded={filtersOpen}
+    aria-controls="catalogue-filter-fields"
+    onclick={() => (filtersOpen = !filtersOpen)}
   >
-    <option value="">All categories</option>
-    {#each data.options.categories as category (category.category)}
-      <option value={category.category} selected={category.category === data.filters.category}>
-        {category.category} ({category.count})
-      </option>
-    {/each}
-  </select>
+    <Icon name="sliders" size={16} />
+    Filters{activeFilters ? ` (${activeFilters})` : ''}
+  </button>
 
-  <div style="min-width: 150px; max-width: 240px;">
-    <LocationSelect
-      locations={data.options.locations}
-      value={data.filters.location}
-      name="location"
-      id="filter-location"
-      emptyLabel="All locations"
-      fullPath
-    />
-  </div>
-
-  {#if data.options.tags.length}
-    <select class="select" name="tag" aria-label="Filter by tag" onchange={submitFilters}>
-      <option value="">All tags</option>
-      {#each data.options.tags as tag (tag.tag)}
-        <option value={tag.tag} selected={tag.tag === data.filters.tag}>{tag.tag} ({tag.count})</option>
+  <div id="catalogue-filter-fields" class="catalogue-filter-fields" class:open={filtersOpen}>
+    <select class="select" name="category" aria-label="Filter by category" onchange={autoApplyFilters}>
+      <option value="">All categories</option>
+      {#each data.options.categories as category (category.category)}
+        <option value={category.category} selected={category.category === data.filters.category}>
+          {category.category} ({category.count})
+        </option>
       {/each}
     </select>
-  {/if}
 
-  <select class="select" name="sort" aria-label="Sort items" onchange={submitFilters}>
-    <option value="name" selected={data.filters.sort === 'name'}>Name A–Z</option>
-    <option value="updated_at" selected={data.filters.sort === 'updated_at'}>Recently updated</option>
-    <option value="created_at" selected={data.filters.sort === 'created_at'}>Recently added</option>
-    <option value="quantity" selected={data.filters.sort === 'quantity'}>Quantity</option>
-    {#if data.pricingEnabled}
-      <option value="value" selected={data.filters.sort === 'value'}>Value</option>
+    <div class="catalogue-location-filter">
+      <LocationSelect
+        locations={data.options.locations}
+        value={data.filters.location}
+        name="location"
+        id="filter-location"
+        emptyLabel="All locations"
+        label="Filter by location"
+        onchange={autoApplyFilters}
+        fullPath
+      />
+    </div>
+
+    {#if data.options.tags.length}
+      <select class="select" name="tag" aria-label="Filter by tag" onchange={autoApplyFilters}>
+        <option value="">All tags</option>
+        {#each data.options.tags as tag (tag.tag)}
+          <option value={tag.tag} selected={tag.tag === data.filters.tag}>{tag.tag} ({tag.count})</option>
+        {/each}
+      </select>
     {/if}
-    <option value="category" selected={data.filters.sort === 'category'}>Category</option>
-  </select>
 
-  <label class="filter-toggle" class:on={data.filters.low}>
-    <input type="checkbox" name="low" value="1" checked={data.filters.low} onchange={submitFilters} />
-    <Icon name="alert" size={14} />
-    Low stock
-  </label>
+    <select class="select" name="sort" aria-label="Sort items" onchange={autoApplyFilters}>
+      <option value="name" selected={data.filters.sort === 'name'}>Name A–Z</option>
+      <option value="updated_at" selected={data.filters.sort === 'updated_at'}>Recently updated</option>
+      <option value="created_at" selected={data.filters.sort === 'created_at'}>Recently added</option>
+      <option value="quantity" selected={data.filters.sort === 'quantity'}>Quantity</option>
+      {#if data.pricingEnabled}
+        <option value="value" selected={data.filters.sort === 'value'}>Value</option>
+      {/if}
+      <option value="category" selected={data.filters.sort === 'category'}>Category</option>
+    </select>
 
-  <label class="filter-toggle" class:on={data.filters.archived}>
-    <input
-      type="checkbox"
-      name="archived"
-      value="1"
-      checked={data.filters.archived}
-      onchange={submitFilters}
-    />
-    <Icon name="archive" size={14} />
-    Archived
-  </label>
+    <label class="filter-toggle" class:on={data.filters.low}>
+      <input type="checkbox" name="low" value="1" checked={data.filters.low} onchange={autoApplyFilters} />
+      <Icon name="alert" size={14} />
+      Low stock
+    </label>
+
+    <label class="filter-toggle" class:on={data.filters.archived}>
+      <input
+        type="checkbox"
+        name="archived"
+        value="1"
+        checked={data.filters.archived}
+        onchange={autoApplyFilters}
+      />
+      <Icon name="archive" size={14} />
+      Archived
+    </label>
+
+    <button class="btn btn-primary catalogue-apply" type="submit">Apply filters</button>
+  </div>
 
   {#if data.filtered}
-    <a class="btn btn-ghost btn-sm" href={clearHref()}>
-      <Icon name="x" size={14} />
-      Clear
-    </a>
+    <div class="catalogue-clear">
+      <a class="btn btn-ghost btn-sm" href={clearHref()}>
+        <Icon name="x" size={14} />
+        Clear filters
+      </a>
+    </div>
   {/if}
 </form>
 
-<form method="POST" action="?/move">
+<form method="POST" action={moveHref} class="catalogue-results" class:enhanced class:has-selection={selectedIds.length > 0}>
   {#if data.items.length}
     <div class="card bulk-bar">
-      <label class="bulk-select">
-        <input type="checkbox" onclick={toggleAll} />
-        Select all on this page
-      </label>
+      {#if enhanced}
+        <label class="bulk-select">
+          <input
+            type="checkbox"
+            checked={allSelected}
+            indeterminate={selectedIds.length > 0 && !allSelected}
+            onchange={toggleAll}
+          />
+          Select all on this page
+        </label>
+        <button class="btn bulk-scan" type="button" onclick={() => scanner.open()}>
+          <Icon name="scan" size={15} />
+          Scan drawer
+        </button>
+      {/if}
       <div class="bulk-dest">
         <LocationSelect
           locations={data.options.locations}
           name="to_location_id"
           id="move-destination"
           emptyLabel="Move to…"
+          label="Move to location"
           fullPath
         />
       </div>
       <button class="btn btn-primary" type="submit">
         <Icon name="arrowRight" size={14} />
-        Move selected
+        {selectedIds.length ? `Move ${plural(selectedIds.length, 'item')}` : 'Move selected'}
       </button>
     </div>
   {/if}
@@ -187,10 +252,10 @@
   <div class="card">
   {#if data.items.length}
     <div class="table-wrap">
-      <table class="data">
+      <table class="data catalogue-table">
         <thead>
           <tr>
-            <th style="width: 34px;"></th>
+            <th class="catalogue-select-cell"><span class="sr-only">Select</span></th>
             <th>Item</th>
             <th class="hide-sm">Category</th>
             <th class="hide-sm">Location</th>
@@ -205,13 +270,16 @@
         <tbody>
           {#each data.items as item (item.id)}
             <tr>
-              <td>
-                <input
-                  type="checkbox"
-                  name="item_ids"
-                  value={item.id}
-                  aria-label={`Select ${item.name}`}
-                />
+              <td class="catalogue-select-cell">
+                <label class="catalogue-select-item">
+                  <input
+                    type="checkbox"
+                    name="item_ids"
+                    value={item.id}
+                    bind:group={selectedIds}
+                    aria-label={`Select ${item.name}`}
+                  />
+                </label>
               </td>
               <td>
                 <a class="cell-main" href={h(`/items/${item.id}`)}>
@@ -236,12 +304,12 @@
                           {item.attachment_count}
                         </span>
                       {/if}
-                      <span class="only-mobile">
-                        {item.location?.path_label ??
-                          (item.signed_out_to.length
-                            ? `Signed out · ${item.signed_out_to[0].host_location ?? item.signed_out_to[0].host_name}`
-                            : 'Unassigned')}
-                      </span>
+                    </span>
+                    <span class="catalogue-mobile-location">
+                      {item.location?.path_label ??
+                        (item.signed_out_to.length
+                          ? `Signed out · ${item.signed_out_to[0].host_location ?? item.signed_out_to[0].host_name}`
+                          : 'Unassigned')}
                     </span>
                   </span>
                 </a>
@@ -249,7 +317,12 @@
               <td class="hide-sm">{item.category ?? '—'}</td>
               <td class="hide-sm">
                 {#if item.location}
-                  <a class="link" href={h(`/locations/${item.location.id}`)}>{item.location.path_label}</a>
+                  <a class="catalogue-location" href={h(`/locations/${item.location.id}`)}>
+                    <span>{item.location.name}</span>
+                    {#if item.location.path.length > 1}
+                      <span class="catalogue-parent">{item.location.path.slice(0, -1).join(' / ')}</span>
+                    {/if}
+                  </a>
                 {:else if item.signed_out_to.length > 0}
                   <span class="small muted">
                     Signed out
@@ -261,7 +334,7 @@
                   <span class="faint">Unassigned</span>
                 {/if}
               </td>
-              <td class="num">
+              <td class="num catalogue-qty">
                 <span class="qty" class:low={item.low_stock} class:zero={item.quantity <= 0}>
                   {formatNumber(item.quantity)}
                 </span>
@@ -271,7 +344,7 @@
                 <td class="num hide-sm">{formatMoney(item.total_value, item.currency)}</td>
               {/if}
               <td class="hide-sm muted small">{formatDate(item.updated_at)}</td>
-              <td style="width: 40px;">
+              <td class="catalogue-open">
                 <a class="icon-btn" href={h(`/items/${item.id}`)} aria-label={`Open ${item.name}`}>
                   <Icon name="chevronRight" size={16} />
                 </a>
@@ -334,3 +407,5 @@
     {/if}
   </div>
 {/if}
+
+<ScanDialog bind:this={scanner} title="Scan the destination" onlocation={chooseDestination} />

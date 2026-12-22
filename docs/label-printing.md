@@ -1,6 +1,8 @@
 # Label printing — design notes
 
-Status: **not started**. These are the decisions and constraints gathered while planning
+Status: **partly superseded**. Location QR labels can now be printed from the browser
+(**Locations → QR labels**) and read with the in-app scanner. The DYMO printing, label PDFs and
+item labels described here are **not started**. These are the decisions and constraints gathered while planning
 QR labels for drawers, shelves and items. Written up so the thinking is not lost between
 bursts of work.
 

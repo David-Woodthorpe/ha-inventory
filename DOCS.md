@@ -31,7 +31,7 @@ seed script is idempotent, so it is safe to run again.
 | `default_currency` | `GBP` | ISO 4217 currency code used for new items. |
 | `enable_pricing` | `true` | Set to `false` to hide price, currency and inventory-value fields in the UI and API. Stored prices are kept and reappear if re-enabled. |
 | `max_upload_mb` | `50` | Maximum size of a single upload or database restore. |
-| `public_url` | *(empty)* | Stable public URL of the app, used in `/llms.txt` and the API docs. Leave empty when using ingress. |
+| `public_url` | *(empty)* | Stable public URL of the app, used in `/llms.txt`, the API docs and printed QR labels. Leave empty if you only use ingress. |
 | `enable_mqtt` | `true` | Publish locations and items to Home Assistant with MQTT discovery. |
 | `mqtt_discovery_prefix` | `homeassistant` | Home Assistant discovery prefix. |
 | `mqtt_topic_prefix` | `inventory` | Prefix for the app's state and availability topics. |
@@ -64,7 +64,25 @@ access if the host is reachable by anyone else.
 
 When the app is behind ingress, set `public_url` only if you also publish it at
 a stable address. Ingress URLs contain a per-installation token and are not
-suitable for `/llms.txt`.
+suitable for `/llms.txt` or printed labels.
+
+## QR labels
+
+**Locations → QR labels** prints a code for every location; the button on a single location prints
+that location and everything inside it. Tap **Scan** at the top of the app and point it
+at a label to see what is inside. On the item list, tick some items and tap **Scan drawer** to choose
+where they go. This works through ingress with nothing to set up. Live scanning needs Home Assistant
+to be open over HTTPS and allowed to use the camera; otherwise, take a photo of the label.
+
+To open labels with the phone's normal camera as well, set a permanent address before printing:
+
+1. On the add-on's **Network** settings, give `3000/tcp` a port, for example `3000`.
+2. In **Configuration**, set `public_url` to that address, for example
+   `http://homeassistant.local:3000`.
+
+The web interface has no login on that port: anyone on your network can view and change the
+inventory. `api_key` protects only the API. If the address changes later, **Scan** still
+reads the labels, but the phone's normal camera needs reprinted ones.
 
 ## Adding several similar items
 

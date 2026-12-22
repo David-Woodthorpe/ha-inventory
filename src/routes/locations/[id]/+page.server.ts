@@ -2,10 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import { createAttachment, deleteAttachment, getAttachment, listAttachments } from '$lib/server/attachments';
 import { ApiError } from '$lib/server/errors';
 import { listItems } from '$lib/server/items';
-import { deleteLocation, getLocation, getLocations, updateLocation } from '$lib/server/locations';
+import { deleteLocation, getLocation, getLocationForPage, getLocations, updateLocation } from '$lib/server/locations';
 
 export function load({ params }: { params: { id: string } }) {
-  const location = getLocation(params.id);
+  const location = getLocationForPage(params.id);
   const allLocations = getLocations();
   const children = allLocations.filter((entry) => entry.parent_id === location.id);
   const ancestorsEnabled = location.path_ids

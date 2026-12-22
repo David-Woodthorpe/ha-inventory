@@ -18,7 +18,7 @@
   <title>Overview · Inventory</title>
 </svelte:head>
 
-<div class="page-head">
+<div class="page-head overview-head">
   <div>
     <div class="eyebrow">
       <Icon name="dashboard" size={13} />
@@ -39,12 +39,19 @@
   </div>
 </div>
 
-<div class="stat-grid">
+{#if stats.low_stock_count > 0}
+  <a class="overview-restock" href={h('/items?low=1')}>
+    <Icon name="alert" size={17} />
+    <span><strong>{plural(stats.low_stock_count, 'item')}</strong> low on stock</span>
+    <span class="overview-review">Review <Icon name="chevronRight" size={15} /></span>
+  </a>
+{/if}
+
+<div class="stat-grid overview-stats" class:empty-inventory={isEmpty}>
   <div class="stat">
     <div class="stat-icon"><Icon name="box" size={19} /></div>
     <div class="stat-label">Items</div>
     <div class="stat-value">{formatNumber(stats.item_count)}</div>
-    <div class="stat-foot">{formatNumber(stats.total_units)} units on hand</div>
   </div>
   <div class="stat">
     <div class="stat-icon"><Icon name="pin" size={19} /></div>
@@ -52,7 +59,7 @@
     <div class="stat-value">{formatNumber(stats.location_count)}</div>
     <div class="stat-foot">Nested storage tree</div>
   </div>
-  <div class="stat" class:stat-accent={stats.low_stock_count > 0}>
+  <div class="stat overview-low-stat" class:stat-accent={stats.low_stock_count > 0}>
     <div class="stat-icon"><Icon name="alert" size={19} /></div>
     <div class="stat-label">Low stock</div>
     <div class="stat-value">{formatNumber(stats.low_stock_count)}</div>
@@ -292,3 +299,73 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .overview-restock {
+    display: none;
+  }
+
+  @media (max-width: 720px) {
+    .overview-restock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--warning-soft);
+      color: var(--warning);
+      font-size: 14px;
+    }
+
+    .overview-review {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: auto;
+      font-weight: 600;
+    }
+
+    .overview-stats {
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+      gap: 0;
+      padding-block: 4px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .overview-stats .stat {
+      min-width: 0;
+      padding: 8px 10px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .overview-stats .stat + .stat {
+      border-left: 1px solid var(--border);
+    }
+
+    .overview-stats .stat-value {
+      font-size: clamp(14px, 4.5vw, 22px);
+      overflow-wrap: anywhere;
+    }
+
+    .overview-stats .stat-label {
+      font-size: 12px;
+    }
+
+    .overview-stats :is(.stat-icon, .stat-foot, .overview-low-stat),
+    .overview-stats.empty-inventory {
+      display: none;
+    }
+
+    .overview-head .eyebrow {
+      display: none;
+    }
+  }
+</style>

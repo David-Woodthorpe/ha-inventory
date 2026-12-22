@@ -4,6 +4,21 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
+## Unreleased
+
+- **Scan a drawer to see what’s in it.** Print QR labels from **Locations**, or from any single
+  location, then tap **Scan** at the top of the app. It works inside Home Assistant with nothing to
+  set up. To use your phone’s normal camera instead, turn on the add-on’s direct port and set
+  `public_url` before printing.
+- **Scan where things are going.** Tick some items and tap **Scan drawer** to pick the destination
+  from its label. On a plain `http://` address the scanner reads a photo instead of live video.
+- **`PUBLIC_BASE_URL` now takes effect.** Docker installs that set it were still shown the address they
+  opened the app at. It now applies to `/llms.txt`, the API page, calendar events and Home Assistant links.
+- **Find and move parts faster on a phone.** Search results sit right below the search bar,
+  filters open on demand, and the batch-move bar appears when you tick an item.
+- **See what’s in stock without scrolling past photos.** Overview puts low-stock items one
+  tap away, and item pages show the quantity on hand with shortcuts to storage and stock adjustments.
+
 ## 1.15.0 — 2026-11-28
 
 - **Take the photo from the app.** The photo upload on an item or location has a new **Take photo**
