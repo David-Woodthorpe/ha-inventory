@@ -837,6 +837,12 @@ details[open] > .collapse-head .collapse-caret {
   line-height: 1.5;
 }
 
+.input-compact {
+  height: 33px;
+  padding-block: 0;
+  font-size: 12.5px;
+}
+
 .input::placeholder,
 .textarea::placeholder {
   color: var(--faint);
@@ -1691,7 +1697,7 @@ table.data th.num {
 
 .catalogue-filter-toggle.btn,
 .catalogue-search-submit.icon-btn,
-.catalogue-filters.enhanced .catalogue-apply,
+.js .catalogue-filters .catalogue-apply,
 .catalogue-mobile-location {
   display: none;
 }
@@ -2447,7 +2453,7 @@ code.inline {
     transform: none;
     color: currentColor;
   }
-  .catalogue-filters.enhanced .catalogue-filter-toggle {
+  .js .catalogue-filters .catalogue-filter-toggle {
     display: inline-flex;
   }
   .catalogue-filter-fields {
@@ -2460,7 +2466,7 @@ code.inline {
     border-radius: var(--radius);
     background: var(--surface);
   }
-  .catalogue-filters.enhanced .catalogue-filter-fields:not(.open) {
+  .js .catalogue-filters .catalogue-filter-fields:not(.open) {
     display: none;
   }
   .catalogue-filters .select {
@@ -2472,7 +2478,7 @@ code.inline {
     min-width: 0;
     max-width: none;
   }
-  .catalogue-filters.enhanced .catalogue-apply {
+  .js .catalogue-filters .catalogue-apply {
     display: inline-flex;
   }
   .catalogue-apply,
@@ -2486,14 +2492,14 @@ code.inline {
   .overview-head .btn {
     min-height: 44px;
   }
-  .catalogue-results.enhanced:not(.has-selection) .bulk-bar {
+  .js .catalogue-results:not(.has-selection) .bulk-bar {
     display: none;
   }
-  .catalogue-results.enhanced.has-selection {
+  .js .catalogue-results.has-selection {
     /* Leave room to scroll the last item above the fixed selection bar. */
     padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   }
-  .catalogue-results.enhanced .bulk-bar {
+  .js .catalogue-results .bulk-bar {
     position: fixed;
     inset: auto 0 0;
     z-index: 25;
@@ -2562,6 +2568,75 @@ code.inline {
   }
   .detail-title {
     font-size: 23px;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The name gets its own line; the code, count and actions sit below it. */
+  .tree-row {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 8px 4px;
+  }
+  .tree-name {
+    flex: 1 1 calc(100% - 96px);
+    padding-block: 6px;
+    font-size: 15px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tree-caret {
+    width: 32px;
+    height: 36px;
+  }
+  .tree-row .badge {
+    margin-left: 76px;
+  }
+  .tree-path {
+    flex: 1 1 0;
+    margin-left: 76px;
+    padding-left: 0;
+    white-space: normal;
+    font-size: 12.5px;
+  }
+  .tree-row .badge + .tree-path {
+    margin-left: 0;
+  }
+  .tree-actions {
+    margin-left: auto;
+    opacity: 1;
+  }
+  .tree-actions .icon-btn {
+    width: 40px;
+    height: 36px;
+  }
+  .location-children {
+    margin-left: 12px;
+    padding-left: 2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .tree-icon {
+    display: none;
+  }
+  .tree-row .badge,
+  .tree-path {
+    margin-left: 40px;
+  }
+}
+
+/* Safari on iPhone and iPad zooms the page when a focused field is under 16px. */
+@media (max-width: 720px), (pointer: coarse) {
+  .input,
+  .select,
+  .textarea,
+  .filters .select,
+  .input-compact {
+    font-size: 16px;
+  }
+  .input-compact {
+    height: 44px;
   }
 }
 

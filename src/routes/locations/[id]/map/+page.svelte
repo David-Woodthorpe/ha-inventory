@@ -209,6 +209,9 @@
   }
 
   function beginDrag(event: PointerEvent, bin: DrawerBin) {
+    // On a touchscreen an unselected bin scrolls the page; a tap selects it
+    // (onclick) and only then can it be dragged.
+    if (event.pointerType === 'touch' && selected !== bin.location_id) return;
     selected = bin.location_id;
     if (event.button !== 0 || !gridEl) return;
     const rect = gridEl.getBoundingClientRect();
@@ -532,7 +535,8 @@
       </div>
       <div class="card-foot map-legend">
         <span class="small muted">
-          Drag a bin, or focus it and use the arrow keys. <kbd>R</kbd> turns it between portrait and
+          Drag a bin, or focus it and use the arrow keys. On a touchscreen, tap a bin first, then
+          drag it. <kbd>R</kbd> turns it between portrait and
           landscape; select a bin to move loose items into it.
         </span>
       </div>
@@ -884,7 +888,6 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     overflow: hidden;
-    touch-action: none;
     user-select: none;
   }
 
@@ -911,7 +914,6 @@
     border-radius: var(--radius-sm);
     overflow: hidden;
     cursor: grab;
-    touch-action: none;
   }
 
   .map-bin:hover {
@@ -931,6 +933,7 @@
   }
 
   .map-bin.selected {
+    touch-action: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 3px var(--accent);
   }

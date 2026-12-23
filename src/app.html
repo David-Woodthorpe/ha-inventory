@@ -9,6 +9,8 @@
     %sveltekit.head%
     <title>Inventory</title>
     <script>
+      // Set before first paint, so the phone layout starts with the filters folded.
+      document.documentElement.classList.add('js');
       try {
         const stored = localStorage.getItem('theme');
         const theme = stored || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

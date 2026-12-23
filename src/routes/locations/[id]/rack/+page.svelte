@@ -102,6 +102,8 @@
   }
 
   function beginDrag(event: PointerEvent, mount: (typeof rack.mounts)[number]) {
+    // On a touchscreen an unselected device scrolls the page; tap it first to drag.
+    if (event.pointerType === 'touch' && selected !== mount.id) return;
     selected = mount.id;
     if (event.button !== 0 || !bodyEl) return;
     const rect = bodyEl.getBoundingClientRect();
@@ -607,11 +609,11 @@
     font: inherit;
     text-align: left;
     cursor: grab;
-    touch-action: none;
     user-select: none;
   }
 
   .rack-mount.selected {
+    touch-action: none;
     box-shadow: 0 0 0 2px var(--accent);
   }
 

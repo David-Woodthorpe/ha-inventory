@@ -128,7 +128,7 @@
   </div>
 {/if}
 
-<form class="filters catalogue-filters" class:enhanced method="GET" action={h('/items')}>
+<form class="filters catalogue-filters" method="GET" action={h('/items')}>
   <div class="search">
     <Icon name="search" size={16} />
     <input
@@ -236,7 +236,7 @@
   {/if}
 </form>
 
-<form method="POST" action={moveHref} class="catalogue-results" class:enhanced class:has-selection={selectedIds.length > 0}>
+<form method="POST" action={moveHref} class="catalogue-results" class:has-selection={selectedIds.length > 0}>
   {#if data.items.length}
     <div class="card bulk-bar">
       {#if enhanced}

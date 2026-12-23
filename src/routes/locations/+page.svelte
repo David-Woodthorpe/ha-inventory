@@ -27,7 +27,8 @@
         <button
           class="tree-caret"
           type="button"
-          aria-label={collapsed.has(location.id) ? 'Expand' : 'Collapse'}
+          aria-label={`${collapsed.has(location.id) ? 'Expand' : 'Collapse'} ${location.name}`}
+          aria-expanded={!collapsed.has(location.id)}
           onclick={() => toggle(location.id)}
         >
           <Icon name={collapsed.has(location.id) ? 'chevronRight' : 'chevronDown'} size={15} />
