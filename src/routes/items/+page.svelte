@@ -58,6 +58,12 @@
     return h(`/items?${params.toString()}`);
   }
 
+  const exportHref = $derived.by(() => {
+    const params = catalogueParams();
+    params.delete('page');
+    return h(`/items/export${params.size ? `?${params}` : ''}`);
+  });
+
   function clearHref(): string {
     const params = new URLSearchParams();
     if (data.filters.sort !== 'name') params.set('sort', data.filters.sort);
@@ -93,6 +99,12 @@
     </p>
   </div>
   <div class="page-actions">
+    {#if data.total > 0}
+      <a class="btn" href={exportHref} download title="Download these items as a spreadsheet">
+        <Icon name="download" size={16} />
+        CSV
+      </a>
+    {/if}
     <a class="btn btn-primary" href={h('/items/new')}>
       <Icon name="plus" size={16} />
       Add item
