@@ -4,6 +4,25 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
+## 1.18.0 — 2026-12-23
+
+- **Edit several items in one go.** Tick the items you want on the item list and choose **Edit** to
+  change their category, supplier, low-stock threshold or tags together. Fields left empty stay as
+  they are, tags can be added or removed without clearing the others, and if one item can’t be changed
+  none of them are.
+- **Reorder list grouped by supplier.** Open it from the Low stock card on Overview or from the item
+  list when the low-stock filter is on. It gathers everything at or below its threshold by supplier,
+  with part numbers and supplier links, and can be copied as text or printed.
+- **Download the item list as a spreadsheet.** The **CSV** button exports every page matching your
+  current search, filters and order, including price columns when pricing is enabled.
+- **Category bars on Overview are filled in again.**
+- **Missing items and refused deletes now explain themselves.** Links to a deleted item show a clear
+  not-found page instead of a server error, and deleting an item that can’t be removed shows the
+  reason.
+- **Tidier on phones.** Scrolling over a drawer map no longer drags bins — tap a bin first, then drag
+  it. Location names are no longer cut off, and iPhone browsers no longer zoom in when you tap a
+  field.
+
 ## 1.17.0 — 2026-12-23
 
 - **Back up everything in one file.** **System → Backup & restore** now downloads a ZIP containing the
