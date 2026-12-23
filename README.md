@@ -41,6 +41,8 @@ Workshop
   `BIN1x2-2`, …) so a drawer can be filled before it is labelled.
 - **Items** with quantity, unit, low-stock threshold, SKU, category, tags, supplier, optional price,
   manufacturer, part number, datasheet URL, notes and arbitrary custom fields.
+- **CSV export** — download the item list as a spreadsheet. It follows the search and filters you have
+  on, and includes every page of results.
 - **Managed categories** — create, rename and delete categories in one place. Give each category a
   built-in icon or an uploaded image; items without a photo show their category artwork.
 - **Equipment racks** — give a cabinet its height in U (42 for a full one) and a Rack tab draws the
