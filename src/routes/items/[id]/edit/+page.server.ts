@@ -1,12 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { waitForServiceCalendarSync } from '$lib/server/calendar';
-import { ApiError } from '$lib/server/errors';
+import { ApiError, loadOrError } from '$lib/server/errors';
 import { getItemFormOptions } from '$lib/server/form-options';
 import { itemToFormValues, readItemForm } from '$lib/server/forms';
 import { getItem, updateItem } from '$lib/server/items';
 
 export function load({ params }: { params: { id: string } }) {
-  const item = getItem(params.id);
+  const item = loadOrError(() => getItem(params.id));
   return {
     item,
     values: itemToFormValues(item),
