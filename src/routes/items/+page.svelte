@@ -210,6 +210,12 @@
         <Icon name="x" size={14} />
         Clear filters
       </a>
+      {#if data.filters.low && data.total > 0}
+        <a class="btn btn-sm" href={h('/items/reorder')}>
+          <Icon name="file" size={14} />
+          Reorder list
+        </a>
+      {/if}
     </div>
   {/if}
 </form>
