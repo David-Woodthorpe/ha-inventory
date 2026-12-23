@@ -71,7 +71,7 @@ Workshop
 - **Rapid repeat entry** — **Save and add another** copies an item, clears and focuses the SKU, and
   keeps the form ready for the next barcode scan.
 - **Search and filters** — full-text search, category, tag, location (including descendants), low stock.
-- **Backup and restore** — download a consistent SQLite snapshot from the UI or API, and restore it with validation and automatic rollback on failure.
+- **Backup and restore** — download a single ZIP containing a consistent SQLite snapshot and every uploaded file, and restore it with validation and automatic rollback on failure.
 - **Home Assistant MQTT discovery** — optional location devices with grouped item entities, stock levels, contents tables and low-stock triggers.
 - **AI-ready REST API** — JSON envelope, UUIDs, pagination, OpenAPI schema and a dedicated `/llms.txt`
   guide written for language models.
@@ -136,7 +136,8 @@ the variables in your shell, service manager or container instead.
 | `DATA_DIR` | `./data` | Directory for `inventory.db` and `uploads/`. |
 | `PORT` | `3000` | Port for the production server (`npm start`). |
 | `INVENTORY_API_KEY` | *(unset)* | When set, every `/api/v1/*` request needs `Authorization: Bearer <key>` or `X-Api-Key: <key>`. |
-| `MAX_UPLOAD_MB` | `50` | Maximum size of a single uploaded file or database restore. |
+| `MAX_UPLOAD_MB` | `50` | Maximum size of a single uploaded file or legacy database restore. |
+| `MAX_BACKUP_MB` | `1024` | Maximum size of a ZIP backup accepted by restore. |
 | `DEFAULT_CURRENCY` | `GBP` | ISO 4217 code used for new items and value totals. |
 | `ENABLE_PRICING` | `true` | Set to `false` to hide price, currency and inventory-value fields in the UI and API. Stored prices are kept. |
 | `PUBLIC_BASE_URL` | *(unset)* | Stable public URL used in `/llms.txt`, the API docs and printed QR labels, for example `https://inventory.example.com`. Do not include `/api/v1`. |
@@ -152,9 +153,10 @@ the variables in your shell, service manager or container instead.
 | `HA_URL` | *(unset)* | Home Assistant base URL for calendar sync in a Docker install, for example `http://homeassistant.local:8123`. Not needed by the add-on, which uses the Supervisor proxy. |
 | `HA_TOKEN` | *(unset)* | Long-lived Home Assistant access token for calendar sync. The add-on uses `SUPERVISOR_TOKEN` automatically. |
 
-`server.js` also sets adapter-node's `BODY_SIZE_LIMIT` from `MAX_UPLOAD_MB`, so
-uploads larger than adapter-node's 512 KB default work out of the box. Set
-`BODY_SIZE_LIMIT` yourself if you need a different limit.
+`server.js` also sets adapter-node's `BODY_SIZE_LIMIT` from the larger of
+`MAX_UPLOAD_MB` and `MAX_BACKUP_MB`, so uploads larger than adapter-node's
+512 KB default work out of the box. Set `BODY_SIZE_LIMIT` yourself if you need
+a different limit.
 
 `INVENTORY_API_KEY` protects the API only. The web UI, `/llms.txt` and `/media/*` remain open so that
 images load in the browser. Put the app behind a reverse proxy with authentication if it is exposed to
@@ -168,7 +170,7 @@ database and reappear if you set it back to `true`.
 ## Production deployment
 
 The production build uses `server.js`, a small wrapper around adapter-node. It
-sets adapter-node's body limit from `MAX_UPLOAD_MB` and derives the request
+sets adapter-node's body limit from `MAX_UPLOAD_MB` and `MAX_BACKUP_MB` and derives the request
 origin from `X-Forwarded-Proto`/`X-Forwarded-Host`, so same-origin form posts
 work both directly and behind Home Assistant ingress or a reverse proxy. If a
 proxy terminates TLS without forwarding the original scheme, the wrapper takes
@@ -209,7 +211,7 @@ WantedBy=multi-user.target
 ```
 
 If you put nginx, Caddy or Traefik in front, proxy to `127.0.0.1:3000`, set the
-upload body limit to at least `MAX_UPLOAD_MB`, and pass
+upload body limit to at least the larger of `MAX_UPLOAD_MB` and `MAX_BACKUP_MB`, and pass
 `X-Forwarded-Proto`/`X-Forwarded-Host` (most proxies do this by default). When
 TLS terminates at the proxy, make sure `X-Forwarded-Proto` is `https`; the app
 also falls back to the browser's `Origin` when the host matches. Set
@@ -235,7 +237,7 @@ docker run -d --name inventory --restart unless-stopped \
   -p 3000:3000 -v inventory-data:/data inventory
 ```
 
-Add `-e INVENTORY_API_KEY=...`, `-e MAX_UPLOAD_MB=...` and similar flags to pass
+Add `-e INVENTORY_API_KEY=...`, `-e MAX_UPLOAD_MB=...`, `-e MAX_BACKUP_MB=...` and similar flags to pass
 configuration.
 
 Configuration is read from the environment; create a `.env` file next to
@@ -302,6 +304,7 @@ Add-on options:
 | `default_currency` | `GBP` | Default ISO 4217 currency for new items. |
 | `enable_pricing` | `true` | Set to `false` to hide price, currency and inventory-value fields. Stored prices are kept. |
 | `max_upload_mb` | `50` | Maximum size of a single upload. |
+| `max_backup_mb` | `1024` | Maximum size of a ZIP backup accepted by restore. |
 | `public_url` | *(empty)* | Stable public URL used in `/llms.txt`, the API docs and printed QR labels. Leave empty if you only use ingress. |
 | `enable_mqtt` | `true` | Publish locations and items to Home Assistant with MQTT discovery. Requires the Mosquitto broker add-on and the MQTT integration. |
 | `mqtt_discovery_prefix` | `homeassistant` | Discovery prefix. Change only if your Home Assistant MQTT integration uses a custom prefix. |
@@ -411,30 +414,34 @@ details.
 
 ### Backups
 
-Open **System → Backup & restore** in the sidebar (or `/backup`) to download a consistent snapshot of the
-SQLite database and to restore one. The download uses SQLite's `VACUUM INTO`, so it is safe while the app
-is running.
+Open **System → Backup & restore** in the sidebar (or `/backup`) to download a full backup and to
+restore one. The download is a ZIP archive containing `inventory.db` (created with SQLite's
+`VACUUM INTO`, so it is safe while the app is running) and every file in `data/uploads/` under
+`uploads/` — photos, documents, service receipts and category images.
 
 The same operations are available over the API:
 
 ```bash
-# Download a snapshot
+# Download a full backup
 curl -H "Authorization: Bearer $INVENTORY_API_KEY" \
-  http://localhost:3000/api/v1/backup -o inventory-backup.db
+  http://localhost:3000/api/v1/backup -o inventory-backup.zip
 
-# Replace the database with a snapshot (destructive)
+# Restore it (destructive; replaces the database and uploaded files)
 curl -X POST -H "Authorization: Bearer $INVENTORY_API_KEY" \
-  -F 'file=@inventory-backup.db' \
+  -F 'file=@inventory-backup.zip' \
   http://localhost:3000/api/v1/restore
 ```
 
-Restore validates the uploaded file with SQLite integrity, schema-version and foreign-key checks. If the
-new database cannot be opened, the previous database is restored automatically. Backups from a newer
+Restore also accepts a legacy `.db` snapshot, which replaces only the database and leaves
+`data/uploads/` untouched. It validates the uploaded database with SQLite integrity, schema-version
+and foreign-key checks, requires every file in the ZIP to be either `inventory.db` or under
+`uploads/`, and rejects ZIPs larger than `MAX_BACKUP_MB` (default 1024 MB). If the restored data
+cannot be opened, the previous database and uploads are put back automatically. Backups from a newer
 schema version are rejected.
 
-Database backups contain items, locations, per-location stock, installed-component allocations,
-attachment metadata and stock history. Uploaded files live in `data/uploads` and are **not** included,
-so copy that directory separately.
+ZIP backups contain items, locations, per-location stock, installed-component allocations,
+attachment metadata and files, stock history, service records and category images. To restore
+everything, use the ZIP backup or copy the whole `data/` directory.
 
 Everything lives in `DATA_DIR`:
 
@@ -558,8 +565,8 @@ empty `currencies` list, and `price`/`currency` fields on create or update reque
 | `DELETE` | `/attachments/{id}` | Delete metadata and file. |
 | `GET` | `/search?q=` | Search items and locations together. |
 | `GET` | `/export` | Download the entire inventory as JSON. |
-| `GET` | `/backup` | Download a consistent SQLite database snapshot. |
-| `POST` | `/restore` | Replace the database from a snapshot (`multipart/form-data`, `file` field). Destructive. |
+| `GET` | `/backup` | Download a ZIP with a consistent SQLite snapshot and all uploaded files. |
+| `POST` | `/restore` | Restore a ZIP backup (database + uploads) or legacy `.db` snapshot (`multipart/form-data`, `file` field). Destructive. |
 
 ### Examples
 

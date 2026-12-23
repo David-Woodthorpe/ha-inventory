@@ -52,6 +52,8 @@ export const databaseFile = path.join(dataDir, 'inventory.db');
 
 const maxUploadMb = env.MAX_UPLOAD_MB || optionText('max_upload_mb') || '50';
 export const maxUploadBytes = Math.max(1, Number(maxUploadMb) || 50) * 1024 * 1024;
+const maxBackupMb = env.MAX_BACKUP_MB || optionText('max_backup_mb') || '1024';
+export const maxBackupBytes = Math.max(1, Number(maxBackupMb) || 1024) * 1024 * 1024;
 export const defaultCurrency = (env.DEFAULT_CURRENCY || optionText('default_currency') || 'GBP').toUpperCase();
 export const pricingEnabled = parseBoolean(env.ENABLE_PRICING) ?? optionBoolean('enable_pricing') ?? true;
 export const apiKey = env.INVENTORY_API_KEY || optionText('api_key');
@@ -89,4 +91,4 @@ export const serviceCalendarEnabled = Boolean(
   serviceCalendarEntity && homeAssistantToken && (process.env.SUPERVISOR_TOKEN || homeAssistantUrl)
 );
 
-export const appVersion = '1.16.0';
+export const appVersion = '1.17.0';

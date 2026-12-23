@@ -23,10 +23,10 @@
     data.apiKeyEnabled ? `-H "Authorization: Bearer $INVENTORY_API_KEY" \\\n  ` : ''
   );
   const backupCurl = $derived(
-    `curl ${authHeader}http://<host>:3000/api/v1/backup \\\n  -o inventory-backup.db`
+    `curl ${authHeader}http://<host>:3000/api/v1/backup \\\n  -o inventory-backup.zip`
   );
   const restoreCurl = $derived(
-    `curl -X POST ${authHeader}-F "file=@inventory-backup.db" \\\n  http://<host>:3000/api/v1/restore`
+    `curl -X POST ${authHeader}-F "file=@inventory-backup.zip" \\\n  http://<host>:3000/api/v1/restore`
   );
 </script>
 
@@ -41,7 +41,7 @@
       System
     </div>
     <h1 class="page-title">Backup &amp; restore</h1>
-    <p class="page-sub">Download a consistent snapshot of the SQLite database, or replace it with an earlier copy.</p>
+    <p class="page-sub">Download a ZIP with the SQLite database and every uploaded file, or restore one.</p>
   </div>
   <div class="page-actions">
     <a class="btn btn-primary" href={h('/backup/download')} download>
@@ -88,18 +88,17 @@
   </div>
   <div class="stat">
     <div class="stat-icon"><Icon name="file" size={19} /></div>
-    <div class="stat-label">Attachments</div>
-    <div class="stat-value">{formatNumber(data.stats.attachment_count)}</div>
-    <div class="stat-foot">Files live outside the database</div>
+    <div class="stat-label">Uploaded files</div>
+    <div class="stat-value">{formatNumber(data.uploads.files)}</div>
+    <div class="stat-foot">{formatBytes(data.uploads.size)} in uploads</div>
   </div>
 </div>
 
-<div class="alert alert-warning" role="note" style="margin-bottom: 22px;">
-  <Icon name="alert" size={17} />
+<div class="alert alert-info" role="note" style="margin-bottom: 22px;">
+  <Icon name="archive" size={17} />
   <span>
-    Database backups do not include photos, datasheets or other uploaded files. Those live in
-    <code class="inline">data/uploads</code> (or <code class="inline">/data/uploads</code> in Docker and Home Assistant)
-    and need to be copied separately.
+    A full backup is a ZIP containing <code class="inline">inventory.db</code> and every file from
+    <code class="inline">uploads/</code> — photos, documents and category images. Restoring a ZIP replaces both.
   </span>
 </div>
 
@@ -108,17 +107,18 @@
     <div class="card">
       <div class="card-head">
         <h2>Download a backup</h2>
-        <span class="hint">SQLite snapshot</span>
+        <span class="hint">ZIP · database + files</span>
       </div>
       <div class="card-body">
         <p class="small muted" style="margin-bottom: 14px;">
-          The download is created with SQLite's <code class="inline">VACUUM INTO</code>, so it is a complete,
-          consistent database even while the app is running. It contains items, locations, attachments metadata,
-          stock history and settings stored in the database.
+          The ZIP contains a consistent database snapshot created with SQLite's
+          <code class="inline">VACUUM INTO</code> as <code class="inline">inventory.db</code>, plus everything in
+          <code class="inline">data/uploads</code> under <code class="inline">uploads/</code>. It is safe to run
+          while the app is in use.
         </p>
         <a class="btn btn-primary" href={h('/backup/download')} download>
           <Icon name="download" size={16} />
-          Download inventory.db
+          Download backup (.zip)
         </a>
       </div>
     </div>
@@ -130,37 +130,41 @@
       </div>
       <div class="card-body">
         <p class="small muted" style="margin-bottom: 16px;">
-          Upload a database file previously downloaded from this app. The current database is replaced only after
-          the uploaded file passes SQLite integrity, schema and foreign-key checks. If the new file cannot be
-          opened, the previous database is restored automatically.
+          Upload a ZIP backup from this app to restore the database and uploaded files together, or a legacy
+          <code class="inline">.db</code> snapshot to replace only the database. The current data is replaced only
+          after SQLite integrity, schema and foreign-key checks pass. If the new data cannot be opened, the
+          previous database and uploads are put back automatically.
         </p>
 
         <form method="POST" action="?/restore" enctype="multipart/form-data">
           <div class="field">
-            <label class="label" for="backup-file">Database file</label>
+            <label class="label" for="backup-file">Backup file</label>
             <input
               class="input"
               id="backup-file"
               type="file"
               name="file"
-              accept=".db,.sqlite,.sqlite3,application/vnd.sqlite3,application/octet-stream"
+              accept=".zip,.db,.sqlite,.sqlite3,application/zip,application/vnd.sqlite3,application/octet-stream"
               required
             />
-            <span class="hint">Choose an <code class="inline">inventory-backup-*.db</code> file.</span>
+            <span class="hint">
+              Choose an <code class="inline">inventory-backup-*.zip</code> file, or a legacy
+              <code class="inline">inventory-backup-*.db</code> snapshot.
+            </span>
           </div>
 
           <label class="check" style="margin-top: 18px; align-items: flex-start;">
             <input type="checkbox" name="confirm" value="yes" bind:checked={confirmed} />
             <span>
-              I understand that restoring replaces all current items, locations, stock history and attachment
-              metadata. Uploaded files in <code class="inline">data/uploads</code> are not changed.
+              I understand that restoring replaces all current items, locations, stock history, attachment metadata
+              and — for ZIP backups — the uploaded files in <code class="inline">data/uploads</code>.
             </span>
           </label>
 
           <div class="form-actions">
             <button class="btn btn-danger" type="submit" disabled={!confirmed}>
               <Icon name="upload" size={16} />
-              Restore database
+              Restore backup
             </button>
           </div>
         </form>
@@ -193,9 +197,11 @@
       </div>
       <div class="card-body">
         <ul class="stack-sm small muted" style="padding-left: 18px; list-style: disc;">
-          <li>Backups restore the database only; copy the uploads directory separately.</li>
+          <li>ZIP backups contain the database and all uploaded files, including category images.</li>
+          <li>Legacy <code class="inline">.db</code> backups are still accepted; they replace the database and leave uploads unchanged.</li>
+          <li>Restoring a ZIP replaces the uploads directory with the files in the archive.</li>
           <li>Restoring is destructive and cannot be undone from the app.</li>
-          <li>Restore briefly keeps a safety copy of the current database, then removes it.</li>
+          <li>Restore briefly keeps a safety copy of the current database and uploads, then removes it.</li>
           <li>Backups made by a newer version of Inventory are rejected rather than downgraded.</li>
           <li>Home Assistant add-on backups already include the whole <code class="inline">/data</code> directory.</li>
           <li>The API endpoints use the same API-key protection as the rest of <code class="inline">/api/v1</code>.</li>

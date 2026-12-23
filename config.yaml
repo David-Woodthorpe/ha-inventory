@@ -1,5 +1,5 @@
 name: Inventory
-version: "1.16.0"
+version: "1.17.0"
 slug: inventory
 description: Self-hosted inventory for electronics parts, tools and workshop supplies.
 arch:
@@ -52,6 +52,7 @@ options:
   default_currency: GBP
   enable_pricing: true
   max_upload_mb: 50
+  max_backup_mb: 1024
   public_url: ""
   enable_mqtt: true
   mqtt_discovery_prefix: homeassistant
@@ -62,6 +63,7 @@ schema:
   default_currency: str(3,3)
   enable_pricing: bool
   max_upload_mb: int(1,2048)
+  max_backup_mb: int(1,16384)
   public_url: str?
   enable_mqtt: bool
   mqtt_discovery_prefix: str

@@ -859,14 +859,14 @@ export const openapi = {
     '/backup': {
       get: {
         tags: ['Discovery'],
-        summary: 'Download a consistent SQLite database snapshot',
+        summary: 'Download a full backup as a ZIP archive',
         description:
-          'Creates the snapshot with SQLite VACUUM INTO, so it is safe while the app is running. Uploaded files in data/uploads are not included.',
+          'Creates a consistent SQLite snapshot with VACUUM INTO, so it is safe while the app is running, and packages it as inventory.db alongside every file from data/uploads under uploads/.',
         responses: {
           '200': {
-            description: 'SQLite database file',
+            description: 'ZIP backup containing inventory.db and uploads/',
             content: {
-              'application/vnd.sqlite3': { schema: { type: 'string', format: 'binary' } }
+              'application/zip': { schema: { type: 'string', format: 'binary' } }
             }
           }
         }
@@ -875,9 +875,9 @@ export const openapi = {
     '/restore': {
       post: {
         tags: ['Discovery'],
-        summary: 'Replace the database from a SQLite snapshot',
+        summary: 'Restore a backup from a ZIP archive or legacy SQLite snapshot',
         description:
-          'Destructive. The uploaded file is validated with SQLite integrity, schema version and foreign-key checks before it replaces the current database. Uploaded files in data/uploads are not changed.',
+          'Destructive. A ZIP backup restores both the database and the uploads directory; a plain SQLite snapshot restores only the database and leaves uploads unchanged. The database is validated with SQLite integrity, schema version and foreign-key checks first, and the previous database and files are kept if the restored data cannot be opened.',
         requestBody: {
           required: true,
           content: {
@@ -888,12 +888,13 @@ export const openapi = {
                 properties: { file: { type: 'string', format: 'binary' } }
               }
             },
+            'application/zip': { schema: { type: 'string', format: 'binary' } },
             'application/vnd.sqlite3': { schema: { type: 'string', format: 'binary' } }
           }
         },
         responses: {
           '200': {
-            description: 'Database restored',
+            description: 'Backup restored',
             content: json({
               type: 'object',
               properties: {

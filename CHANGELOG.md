@@ -4,6 +4,15 @@ Release notes for the Inventory Home Assistant add-on. Home Assistant shows this
 file on the add-on page, so keep entries user-facing: what changed and what it
 means for someone using the app, not file names.
 
+## 1.17.0 — 2026-12-23
+
+- **Back up everything in one file.** **System → Backup & restore** now downloads a ZIP containing the
+  database and every uploaded photo, document, service receipt and category image. Restore that ZIP to
+  bring both the inventory and its files back together; old `.db` backups still work and replace the
+  database while leaving uploads alone.
+- **Larger restores work by default.** ZIP backups up to 1 GB can be restored out of the box, and the
+  limit is configurable with `MAX_BACKUP_MB` (`max_backup_mb` in the add-on).
+
 ## 1.16.0 — 2026-12-22
 
 - **Scan a drawer to see what’s in it.** Print QR labels from **Locations**, or from any single

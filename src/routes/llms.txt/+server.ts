@@ -90,8 +90,8 @@ DELETE /attachments/{id}
 GET    /attachments/{id}/file
 GET    /search?q=
 GET    /export
-GET    /backup                          (consistent SQLite database snapshot)
-POST   /restore                         (multipart/form-data file=@backup.db; destructive)
+GET    /backup                          (ZIP: inventory.db and uploads/*)
+POST   /restore                         (multipart/form-data file=@inventory-backup.zip; legacy .db accepted; destructive)
 
 ## Item shape
 {
@@ -216,9 +216,9 @@ curl -X POST ${base}/items/<id>/service \\
 curl -X POST ${base}/attachments \\
   -F 'file=@receipt.pdf' -F 'service_record_id=<record-id>' -F 'kind=document'
 
-Download and restore a database backup:
-curl ${base}/backup -o inventory-backup.db
-curl -X POST ${base}/restore -F 'file=@inventory-backup.db'
+Download a full backup and restore it:
+curl ${base}/backup -o inventory-backup.zip
+curl -X POST ${base}/restore -F 'file=@inventory-backup.zip'
 
 ## Notes
 - Quantities are numbers and may be fractional (e.g. 2.5 metres of wire).
@@ -235,8 +235,8 @@ curl -X POST ${base}/restore -F 'file=@inventory-backup.db'
 ${pricingNote}
 - Deleting a location fails with 409 unless it is empty (no children, items or attachments).
 - Uploads are stored in the server's data/uploads directory; max size is controlled by MAX_UPLOAD_MB.
-- Database backups contain items, locations, stock history and attachment metadata. Uploaded files are not included; copy the uploads directory separately.
-- POST /restore replaces the entire database. It validates the uploaded SQLite file first and rejects backups from a newer schema version.
+- GET /backup returns a ZIP containing inventory.db (a consistent SQLite snapshot) and every uploaded file under uploads/, including attachments and category images. Max archive size is controlled by MAX_BACKUP_MB.
+- POST /restore accepts that ZIP to replace both the database and uploads, or a legacy .db snapshot to replace only the database. It validates the database first and rejects backups from a newer schema version.
 `;
 
   return new Response(text, {

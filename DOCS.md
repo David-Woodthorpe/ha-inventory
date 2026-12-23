@@ -30,7 +30,8 @@ seed script is idempotent, so it is safe to run again.
 | `api_key` | *(empty)* | Protect `/api/v1/*` with `Authorization: Bearer <key>` or `X-Api-Key: <key>`. The UI, `/media/*` and `/api/v1/health` stay available. |
 | `default_currency` | `GBP` | ISO 4217 currency code used for new items. |
 | `enable_pricing` | `true` | Set to `false` to hide price, currency and inventory-value fields in the UI and API. Stored prices are kept and reappear if re-enabled. |
-| `max_upload_mb` | `50` | Maximum size of a single upload or database restore. |
+| `max_upload_mb` | `50` | Maximum size of a single upload. |
+| `max_backup_mb` | `1024` | Maximum size of a ZIP backup accepted by restore. |
 | `public_url` | *(empty)* | Stable public URL of the app, used in `/llms.txt`, the API docs and printed QR labels. Leave empty if you only use ingress. |
 | `enable_mqtt` | `true` | Publish locations and items to Home Assistant with MQTT discovery. |
 | `mqtt_discovery_prefix` | `homeassistant` | Home Assistant discovery prefix. |
@@ -286,28 +287,29 @@ The add-on uses `backup: cold`, so Home Assistant stops it before taking a
 backup. This makes the SQLite copy consistent. Restore through the normal
 Home Assistant backup flow; no separate export is needed.
 
-For an independent database snapshot, use **System → Backup & restore** in the
+For an independent full backup, use **System → Backup & restore** in the
 sidebar or the API:
 
 ```sh
-# Download a consistent SQLite snapshot
+# Download a ZIP with a consistent SQLite snapshot and every upload
 curl -H "Authorization: Bearer $INVENTORY_API_KEY" \
-  http://<host>:3000/api/v1/backup -o inventory-backup.db
+  http://<host>:3000/api/v1/backup -o inventory-backup.zip
 
-# Restore it (destructive)
+# Restore it (destructive; replaces the database and uploads)
 curl -X POST -H "Authorization: Bearer $INVENTORY_API_KEY" \
-  -F 'file=@inventory-backup.db' \
+  -F 'file=@inventory-backup.zip' \
   http://<host>:3000/api/v1/restore
 ```
 
-Restore validates the file with SQLite integrity, schema-version and foreign-key
-checks, and keeps the previous database if the new one cannot be opened.
-Backups from a newer add-on version are rejected.
+The ZIP contains `inventory.db` and every file from `/data/uploads` under `uploads/`. Restore also
+accepts a legacy `.db` snapshot, which replaces only the database and leaves `/data/uploads` alone.
+It validates the file with SQLite integrity, schema-version and foreign-key checks, keeps the
+previous database and uploads if the restored data cannot be opened, and rejects backups from a newer
+add-on version. ZIP archives larger than `max_backup_mb` (default 1024 MB) are refused.
 
-Database backups contain items, locations, per-location stock, installed-component allocations,
-attachment metadata, stock history and service records. Uploaded files are **not** included, so also
-copy `/data/uploads` if you need them. The JSON export endpoint (`/api/v1/export`) is a separate
-human-readable export and does not include binary files either.
+ZIP backups contain items, locations, per-location stock, installed-component allocations,
+attachment metadata and files, stock history, service records and category images. The JSON export
+endpoint (`/api/v1/export`) is a separate human-readable export and does not include binary files.
 
 ## API
 
@@ -318,6 +320,6 @@ optional direct port: `http://<home-assistant-host>:3000/api/v1`.
 - `/api/v1/openapi.json` — OpenAPI schema.
 - `/llms.txt` — compact guide for AI assistants.
 - `/api/v1/health` — liveness check, always unauthenticated.
-- `/api/v1/backup` and `/api/v1/restore` — database snapshot and restore.
+- `/api/v1/backup` and `/api/v1/restore` — full ZIP backup (database and uploads) and restore.
 
 See the main [README](README.md) for the full endpoint list and examples.

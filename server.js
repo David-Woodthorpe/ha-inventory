@@ -27,27 +27,29 @@ const appVersion = readAppVersion();
 process.env.PROTOCOL_HEADER ||= 'x-forwarded-proto';
 process.env.HOST_HEADER ||= 'x-forwarded-host';
 
-function readMaxUploadMb() {
-  const fromEnv = Number(process.env.MAX_UPLOAD_MB);
+function readMaxMb(envName, optionName, fallback) {
+  const fromEnv = Number(process.env[envName]);
   if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv;
 
   if (process.env.SUPERVISOR_TOKEN) {
     try {
       const options = JSON.parse(readFileSync('/data/options.json', 'utf8'));
-      const fromOptions = Number(options?.max_upload_mb);
+      const fromOptions = Number(options?.[optionName]);
       if (Number.isFinite(fromOptions) && fromOptions > 0) return fromOptions;
     } catch {
       // options.json is optional outside Home Assistant
     }
   }
 
-  return 50;
+  return fallback;
 }
 
-// adapter-node's default body limit is 512 KB. Keep it just above the upload
-// limit so multipart overhead never causes a valid upload to be rejected.
-const maxUploadMb = readMaxUploadMb();
-process.env.BODY_SIZE_LIMIT ||= `${Math.ceil(maxUploadMb) + 2}M`;
+// adapter-node's default body limit is 512 KB. Keep it just above the largest
+// accepted upload (single files or a full backup restore) so multipart
+// overhead never causes a valid upload to be rejected.
+const maxUploadMb = readMaxMb('MAX_UPLOAD_MB', 'max_upload_mb', 50);
+const maxBackupMb = readMaxMb('MAX_BACKUP_MB', 'max_backup_mb', 1024);
+process.env.BODY_SIZE_LIMIT ||= `${Math.ceil(Math.max(maxUploadMb, maxBackupMb)) + 2}M`;
 
 const { handler } = await import('./build/handler.js');
 

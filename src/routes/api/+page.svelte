@@ -20,8 +20,8 @@
         { method: 'GET', path: '/meta', desc: 'Locations, categories, tags, units, stats' },
         { method: 'GET', path: '/openapi.json', desc: 'Machine-readable schema' },
         { method: 'GET', path: '/export', desc: 'Full JSON export' },
-        { method: 'GET', path: '/backup', desc: 'Download SQLite database snapshot' },
-        { method: 'POST', path: '/restore', desc: 'Replace the database from a snapshot' }
+        { method: 'GET', path: '/backup', desc: 'Download a full ZIP backup (database + uploads)' },
+        { method: 'POST', path: '/restore', desc: 'Restore a ZIP backup or legacy database snapshot' }
       ]
     },
     {
@@ -354,7 +354,7 @@ ${data.pricingEnabled ? `  "price": 0.02,\n  "currency": "${data.currency}",\n` 
             <span class="child-card-icon"><Icon name="archive" size={17} /></span>
             <span style="min-width: 0;">
               <span class="child-card-name" style="display: block;">/api/v1/backup</span>
-              <span class="child-card-meta">Download a consistent SQLite database snapshot</span>
+              <span class="child-card-meta">Download a ZIP with the database and every uploaded file</span>
             </span>
             <Icon name="external" size={15} />
           </a>
