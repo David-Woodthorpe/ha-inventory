@@ -54,6 +54,8 @@ Workshop
   adjustments. Quantities may be fractional (metres of wire, grams of paste).
 - **Multi-location stock** — keep one SKU in several bins at once. Transfer part of the quantity
   between locations; the item total and primary location stay in sync automatically.
+- **Bulk edit** — tick several items and change their category, supplier, low-stock threshold or tags
+  together. Fields you leave empty stay as they are.
 - **Batch move** — tick several items on the item list and move them all into one location in a
   single request. Handy when rearranging drawers: totals are unchanged and every move is logged.
 - **Installed components** — sign a part out to another item (for example RAM fitted in a PC).

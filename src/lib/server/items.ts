@@ -396,6 +396,33 @@ export function createItem(input: unknown): ItemDetail {
   return getItem(id);
 }
 
+export interface BulkUpdate {
+  category?: string;
+  supplier?: string;
+  min_quantity?: string;
+  add_tags?: string[];
+  remove_tags?: string[];
+}
+
+/** Apply the same change to several items. Either every item changes or none do. */
+export function bulkUpdateItems(ids: string[], update: BulkUpdate): number {
+  const { add_tags: added = [], remove_tags: removed = [], ...fields } = update;
+  const drop = new Set(removed.map((tag) => tag.toLowerCase()));
+  const unique = [...new Set(ids)];
+  transaction(() => {
+    for (const id of unique) {
+      const input: Record<string, unknown> = { ...fields };
+      if (added.length || drop.size) {
+        const kept = getItem(id).tags.filter((tag) => !drop.has(tag.toLowerCase()));
+        const present = new Set(kept.map((tag) => tag.toLowerCase()));
+        input.tags = [...kept, ...added.filter((tag) => !present.has(tag.toLowerCase()))];
+      }
+      updateItem(id, input);
+    }
+  });
+  return unique.length;
+}
+
 export function updateItem(id: string, input: unknown): ItemDetail {
   const existing = getItemRow(id);
   const sanitized = withoutPricing(input);

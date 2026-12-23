@@ -1,7 +1,7 @@
 import { pricingEnabled } from '$lib/server/config';
 import { fail } from '@sveltejs/kit';
 import { ApiError } from '$lib/server/errors';
-import { listItems } from '$lib/server/items';
+import { bulkUpdateItems, listItems, type BulkUpdate } from '$lib/server/items';
 import { getCategories, getTags } from '$lib/server/meta';
 import { getLocations } from '$lib/server/locations';
 import { bulkMoveStock } from '$lib/server/stock';
@@ -49,7 +49,47 @@ export function load({ url }: { url: URL }) {
   };
 }
 
+const splitTags = (value: string) =>
+  value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
 export const actions = {
+  // Change the same details on every selected item. Empty fields are left alone.
+  update: async ({ request }: { request: Request }) => {
+    const form = await request.formData();
+    const text = (name: string) => String(form.get(name) ?? '').trim();
+    const itemIds = form.getAll('item_ids').map(String).filter(Boolean);
+    if (!itemIds.length) return fail(400, { error: 'Select at least one item to edit' });
+
+    const update: BulkUpdate = {};
+    if (text('category')) update.category = text('category');
+    if (text('supplier')) update.supplier = text('supplier');
+    if (text('min_quantity')) update.min_quantity = text('min_quantity');
+    if (text('add_tags')) update.add_tags = splitTags(text('add_tags'));
+    if (text('remove_tags')) update.remove_tags = splitTags(text('remove_tags'));
+    if (!Object.keys(update).length) {
+      return fail(400, { error: 'Fill in at least one field to change' });
+    }
+
+    try {
+      const count = bulkUpdateItems(itemIds, update);
+      return { success: `${count} item${count === 1 ? '' : 's'} updated` };
+    } catch (error) {
+      if (error instanceof ApiError) {
+        const issues = Array.isArray(error.details)
+          ? (error.details as Array<{ field: string; message: string }>)
+          : [];
+        const reason = issues.map((issue) => `${issue.field}: ${issue.message}`).join('; ');
+        return fail(error.status, {
+          error: `Nothing was changed. ${reason || error.message}`
+        });
+      }
+      throw error;
+    }
+  },
+
   // Move every selected item's stock to one location. This is the batch
   // equivalent of editing an item's location, which consolidates its lots.
   move: async ({ request }: { request: Request }) => {
