@@ -195,7 +195,7 @@
   <div class="row-between">
     <strong class="small">{title}</strong>
     {#if kind === 'auto'}
-      <select class="select" name="kind" bind:value={selectedKind} onchange={onKindChange} style="width:auto;height:32px;font-size:12px;padding:0 28px 0 9px;">
+      <select class="select input-compact" name="kind" bind:value={selectedKind} onchange={onKindChange} style="width:auto;">
         <option value="photo">Photo</option>
         <option value="document">Document</option>
       </select>
@@ -228,11 +228,10 @@
       ></video>
       {#if devices.length > 1}
         <select
-          class="select"
+          class="select input-compact"
           value={deviceId}
           onchange={(event) => startCamera(event.currentTarget.value || undefined)}
           aria-label="Camera"
-          style="height:32px;font-size:12px;"
         >
           {#each devices as device, index (device.deviceId)}
             <option value={device.deviceId}>{device.label || `Camera ${index + 1}`}</option>
@@ -292,7 +291,7 @@
     accept={isPhoto ? 'image/*' : undefined}
     onchange={onFileChange}
   />
-  <input class="input" name="caption" placeholder="Caption (optional)" style="height:34px;font-size:12.5px;" />
+  <input class="input input-compact" name="caption" placeholder="Caption (optional)" />
   <button class="btn btn-sm" type="submit">
     <Icon name="upload" size={14} />
     Upload
