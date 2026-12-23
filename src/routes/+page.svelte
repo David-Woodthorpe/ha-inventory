@@ -164,7 +164,7 @@
         <div class="card-head">
           <h2>Low stock</h2>
           {#if data.lowStock.length}
-            <a class="link small" href={h('/items?low=1')}>View all</a>
+            <a class="link small" href={h('/items/reorder')}>Reorder list</a>
           {/if}
         </div>
         {#if data.lowStock.length}

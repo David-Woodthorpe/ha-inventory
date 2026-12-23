@@ -52,6 +52,8 @@ Workshop
   whatever quantity the bin holds.
 - **Stock movements** — every change is recorded with a reason and note; quick +/- buttons and manual
   adjustments. Quantities may be fractional (metres of wire, grams of paste).
+- **Reorder list** — everything at or below its low-stock threshold, grouped by supplier with part
+  numbers and links. Copy it as text or print it.
 - **Multi-location stock** — keep one SKU in several bins at once. Transfer part of the quantity
   between locations; the item total and primary location stay in sync automatically.
 - **Batch move** — tick several items on the item list and move them all into one location in a
