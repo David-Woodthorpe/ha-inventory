@@ -24,6 +24,7 @@
   let filtersOpen = $state(false);
   let filterToggle: HTMLButtonElement;
   let scanner: ScanDialog;
+  let editDialog: HTMLDialogElement;
   let selectedIds = $state<string[]>([]);
   const allSelected = $derived(data.items.length > 0 && selectedIds.length === data.items.length);
 
@@ -44,13 +45,16 @@
   function catalogueParams(): URLSearchParams {
     const params = new URLSearchParams(page.url.searchParams);
     params.delete('/move');
+    params.delete('/update');
     return params;
   }
 
-  const moveHref = $derived.by(() => {
+  function actionHref(action: string): string {
     const params = catalogueParams();
-    return h(`/items?/move${params.size ? `&${params}` : ''}`);
-  });
+    return h(`/items?/${action}${params.size ? `&${params}` : ''}`);
+  }
+  const moveHref = $derived(actionHref('move'));
+  const updateHref = $derived(actionHref('update'));
 
   function pageHref(target: number): string {
     const params = catalogueParams();
@@ -249,6 +253,15 @@
           <Icon name="scan" size={15} />
           Scan drawer
         </button>
+        <button
+          class="btn bulk-edit"
+          type="button"
+          disabled={selectedIds.length === 0}
+          onclick={() => editDialog.showModal()}
+        >
+          <Icon name="edit" size={15} />
+          Edit
+        </button>
       {/if}
       <div class="bulk-dest">
         <LocationSelect
@@ -427,3 +440,100 @@
 {/if}
 
 <ScanDialog bind:this={scanner} title="Scan the destination" onlocation={chooseDestination} />
+
+<!-- Its own form, so pressing Enter in a field can never trigger "Move". -->
+<dialog bind:this={editDialog} class="edit-dialog" aria-labelledby="bulk-edit-title">
+  <form method="POST" action={updateHref}>
+    <h2 id="bulk-edit-title">Edit {plural(selectedIds.length, 'item')}</h2>
+    <p class="small muted">Only the fields you fill in will change.</p>
+    {#each selectedIds as id (id)}
+      <input type="hidden" name="item_ids" value={id} />
+    {/each}
+    <div class="field">
+      <label class="label" for="bulk-category">Category</label>
+      <input class="input" id="bulk-category" name="category" list="bulk-categories" maxlength="80" autocomplete="off" placeholder="Keep as is" />
+      <datalist id="bulk-categories">
+        {#each data.options.categories as category (category.category)}
+          <option value={category.category}></option>
+        {/each}
+      </datalist>
+    </div>
+    <div class="field">
+      <label class="label" for="bulk-supplier">Supplier</label>
+      <input class="input" id="bulk-supplier" name="supplier" maxlength="160" placeholder="Keep as is" />
+    </div>
+    <div class="field">
+      <label class="label" for="bulk-min">Low-stock threshold</label>
+      <input class="input" id="bulk-min" name="min_quantity" type="number" min="0" step="any" inputmode="decimal" placeholder="Keep as is" />
+    </div>
+    <div class="field">
+      <label class="label" for="bulk-add">Add tags</label>
+      <input class="input" id="bulk-add" name="add_tags" placeholder="smd, kit" />
+    </div>
+    <div class="field">
+      <label class="label" for="bulk-remove">Remove tags</label>
+      <input class="input" id="bulk-remove" name="remove_tags" placeholder="old-stock" />
+      <span class="hint">Separate tags with commas.</span>
+    </div>
+    <div class="edit-actions">
+      <button class="btn" type="button" onclick={() => editDialog.close()}>Cancel</button>
+      <button class="btn btn-primary" type="submit">Update {plural(selectedIds.length, 'item')}</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  .edit-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .edit-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .edit-dialog h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+  }
+
+  .edit-dialog .field {
+    margin-top: 14px;
+  }
+
+  .edit-dialog .input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .edit-actions .btn {
+    min-height: 44px;
+  }
+
+  @media (max-width: 720px) {
+    .catalogue-results .bulk-bar {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .catalogue-results .bulk-select {
+      white-space: normal;
+    }
+
+    .catalogue-results .bulk-bar > :global(.btn-primary) {
+      grid-column: span 2;
+    }
+  }
+</style>
