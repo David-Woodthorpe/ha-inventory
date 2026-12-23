@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { createAttachment, deleteAttachment, getAttachment } from '$lib/server/attachments';
 import { syncServiceCalendarOnce } from '$lib/server/calendar';
 import { serviceCalendarEnabled, serviceCalendarEntity } from '$lib/server/config';
-import { ApiError } from '$lib/server/errors';
+import { ApiError, loadOrError } from '$lib/server/errors';
 import { adjustStock, deleteItem, getItem, listItemChoices, updateItem } from '$lib/server/items';
 import { drawerMapFor } from '$lib/server/layout';
 import { rackMountForItem } from '$lib/server/rack';
@@ -16,7 +16,7 @@ import {
 import { returnAllocation, signOutComponent, transferStock } from '$lib/server/stock';
 
 export function load({ params }: { params: { id: string } }) {
-  const item = getItem(params.id);
+  const item = loadOrError(() => getItem(params.id));
   const locations = getLocations();
   const byId = new Map(locations.map((location) => [location.id, location]));
   const location = item.location_id ? byId.get(item.location_id) : undefined;
@@ -242,7 +242,11 @@ export const actions = {
   },
 
   delete: async ({ params }: { params: { id: string } }) => {
-    deleteItem(params.id);
+    try {
+      deleteItem(params.id);
+    } catch (error) {
+      return actionFailure(error);
+    }
     redirect(303, '/items');
   }
 };

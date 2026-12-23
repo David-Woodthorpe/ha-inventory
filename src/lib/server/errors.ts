@@ -1,3 +1,5 @@
+import { error as httpError } from '@sveltejs/kit';
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -22,4 +24,17 @@ export function badRequest(message: string, details?: unknown): ApiError {
 
 export function conflict(message: string, details?: unknown): ApiError {
   return new ApiError(409, 'conflict', message, details);
+}
+
+/**
+ * Run a page load, turning a known problem (such as a deleted item) into the
+ * matching error page. Anything unexpected still surfaces as a 500.
+ */
+export function loadOrError<T>(read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof ApiError) httpError(error.status, error.message);
+    throw error;
+  }
 }

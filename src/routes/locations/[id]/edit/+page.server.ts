@@ -1,10 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { ApiError } from '$lib/server/errors';
+import { ApiError, loadOrError } from '$lib/server/errors';
 import { locationToFormValues, readLocationForm } from '$lib/server/forms';
 import { getLocation, getLocations, updateLocation } from '$lib/server/locations';
 
 export function load({ params }: { params: { id: string } }) {
-  const location = getLocation(params.id);
+  const location = loadOrError(() => getLocation(params.id));
   const locations = getLocations().filter((entry) => !entry.path_ids.includes(location.id));
   return {
     location,

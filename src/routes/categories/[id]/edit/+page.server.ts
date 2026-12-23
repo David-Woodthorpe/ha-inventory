@@ -7,11 +7,11 @@ import {
   updateCategory,
   validateCategoryImage
 } from '$lib/server/categories';
-import { ApiError } from '$lib/server/errors';
+import { ApiError, loadOrError } from '$lib/server/errors';
 import { categoryToFormValues, readCategoryForm } from '$lib/server/forms';
 
 export function load({ params }: { params: { id: string } }) {
-  const category = getCategory(params.id);
+  const category = loadOrError(() => getCategory(params.id));
   return {
     category,
     values: categoryToFormValues(category)
@@ -43,7 +43,12 @@ export const actions = {
   },
 
   delete: async ({ params }: { params: { id: string } }) => {
-    deleteCategory(params.id);
+    try {
+      deleteCategory(params.id);
+    } catch (error) {
+      if (error instanceof ApiError) return fail(error.status, { error: error.message });
+      throw error;
+    }
     redirect(303, '/categories');
   }
 };
