@@ -195,10 +195,6 @@ ${data.pricingEnabled ? `  "price": 0.02,\n  "currency": "${data.currency}",\n` 
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">
-      <Icon name="code" size={13} />
-      Developers
-    </div>
     <h1 class="page-title">API &amp; AI</h1>
     <p class="page-sub">A clean REST interface over every item, location and file.</p>
   </div>
@@ -228,13 +224,11 @@ ${data.pricingEnabled ? `  "price": 0.02,\n  "currency": "${data.currency}",\n` 
 
 <div class="stat-grid" style="margin-bottom: 22px;">
   <div class="stat">
-    <div class="stat-icon"><Icon name="link" size={19} /></div>
     <div class="stat-label">Base URL</div>
     <div class="stat-value" style="font-size: 16px; word-break: break-all;">{base}</div>
     <div class="stat-foot">Versioned under /api/v1</div>
   </div>
   <div class="stat" class:stat-accent={data.apiKeyEnabled}>
-    <div class="stat-icon"><Icon name={data.apiKeyEnabled ? 'check' : 'info'} size={19} /></div>
     <div class="stat-label">Authentication</div>
     <div class="stat-value" style="font-size: 20px;">{data.apiKeyEnabled ? 'API key required' : 'Open access'}</div>
     <div class="stat-foot">
@@ -246,13 +240,11 @@ ${data.pricingEnabled ? `  "price": 0.02,\n  "currency": "${data.currency}",\n` 
     </div>
   </div>
   <div class="stat">
-    <div class="stat-icon"><Icon name="file" size={19} /></div>
     <div class="stat-label">Upload limit</div>
     <div class="stat-value" style="font-size: 20px;">{data.maxUploadMb} MB</div>
     <div class="stat-foot">Configurable with MAX_UPLOAD_MB</div>
   </div>
   <div class="stat">
-    <div class="stat-icon"><Icon name="tag" size={19} /></div>
     <div class="stat-label">Version</div>
     <div class="stat-value" style="font-size: 20px;">{data.version}</div>
     <div class="stat-foot">

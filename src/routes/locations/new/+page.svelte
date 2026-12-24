@@ -11,7 +11,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">Storage</div>
     <h1 class="page-title">New location</h1>
     <p class="page-sub">
       Locations nest freely. Pick a parent to create a sublocation, or leave it empty for a top-level

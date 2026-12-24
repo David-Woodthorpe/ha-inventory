@@ -200,7 +200,6 @@
 <div class="detail-head">
   <div>
     <div class="row" style="margin-bottom: 6px;">
-      <span class="badge badge-accent"><Icon name="pin" size={11} /> Location</span>
       {#if location.code}
         <span class="badge badge-outline mono">{location.code}</span>
       {/if}

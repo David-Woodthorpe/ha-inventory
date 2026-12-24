@@ -25,10 +25,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">
-      <Icon name="tag" size={13} />
-      Catalogue
-    </div>
     <h1 class="page-title">Categories</h1>
     <p class="page-sub">
       Group items and give each group an icon or image. The icon or image is used on items that do
@@ -83,7 +79,7 @@
                     <span class="cell-title">{category.name}</span>
                     <span class="cell-sub">
                       {#if category.description}
-                        <span class="truncate" style="max-width: 52ch;">{category.description}</span>
+                        <span class="about">{category.description}</span>
                       {:else}
                         <span class="faint">No description</span>
                       {/if}
@@ -97,8 +93,8 @@
                 </a>
               </td>
               <td class="hide-sm muted small">{formatDate(category.updated_at)}</td>
-              <td style="width: 84px;">
-                <div class="row" style="justify-content: flex-end; gap: 4px;">
+              <td style="width: 1%;">
+                <div class="row" style="justify-content: flex-end; flex-wrap: nowrap; gap: 4px;">
                   <a
                     class="icon-btn"
                     href={h(`/categories/${category.id}/edit`)}
@@ -140,3 +136,10 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .about {
+    display: block;
+    max-width: 52ch;
+  }
+</style>

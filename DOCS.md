@@ -97,7 +97,7 @@ and return to the source item.
 
 ## Categories and fallback artwork
 
-Open **Categories** in the sidebar to create, rename or delete categories. Each category can have a
+Open **Categories** in the navigation (under **More** on a phone) to create, rename or delete categories. Each category can have a
 built-in icon and an optional uploaded image. Renaming a category updates every item that uses it;
 deleting one keeps the items but clears their category label.
 
@@ -287,8 +287,8 @@ The add-on uses `backup: cold`, so Home Assistant stops it before taking a
 backup. This makes the SQLite copy consistent. Restore through the normal
 Home Assistant backup flow; no separate export is needed.
 
-For an independent full backup, use **System → Backup & restore** in the
-sidebar or the API:
+For an independent full backup, open **Backup & restore** from the
+menu or use the API:
 
 ```sh
 # Download a ZIP with a consistent SQLite snapshot and every upload

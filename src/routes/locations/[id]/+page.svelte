@@ -60,22 +60,9 @@
   {/each}
 </nav>
 
-{#if (location.grid_cols && location.grid_rows) || location.child_count === 0 || location.rack_units}
-  <nav class="tabs" aria-label="Location views">
-    <a class="active" href={h(`/locations/${location.id}`)} aria-current="page">
-      <Icon name="pin" size={14} /> Overview
-    </a>
-    <a href={h(`/locations/${location.id}/map`)}><Icon name="dashboard" size={14} /> Map</a>
-    {#if location.rack_units}
-      <a href={h(`/locations/${location.id}/rack`)}><Icon name="layers" size={14} /> Rack</a>
-    {/if}
-  </nav>
-{/if}
-
 <div class="detail-head">
   <div>
     <div class="row" style="margin-bottom: 6px;">
-      <span class="badge badge-accent"><Icon name="pin" size={11} /> Location</span>
       {#if location.code}
         <span class="badge badge-outline mono">{location.code}</span>
       {/if}
@@ -130,6 +117,18 @@
   </div>
 </div>
 
+{#if (location.grid_cols && location.grid_rows) || location.child_count === 0 || location.rack_units}
+  <nav class="tabs" aria-label="Location views">
+    <a class="active" href={h(`/locations/${location.id}`)} aria-current="page">
+      <Icon name="pin" size={14} /> Overview
+    </a>
+    <a href={h(`/locations/${location.id}/map`)}><Icon name="dashboard" size={14} /> Map</a>
+    {#if location.rack_units}
+      <a href={h(`/locations/${location.id}/rack`)}><Icon name="layers" size={14} /> Rack</a>
+    {/if}
+  </nav>
+{/if}
+
 {#if form?.error}
   <div class="alert alert-error" role="alert" style="margin-bottom: 18px;">
     <Icon name="alert" size={17} />
@@ -145,7 +144,8 @@
 <div class="split">
   <div class="stack">
     <div class="card">
-      <details class="collapse">
+      <!-- Short lists start open; a rack of a hundred bins stays folded away. -->
+      <details class="collapse" open={data.children.length > 0 && data.children.length <= 6}>
         <summary class="collapse-head">
           <Icon name="chevronRight" size={14} class="collapse-caret" />
           <span class="collapse-title">Sublocations</span>
@@ -153,18 +153,15 @@
         </summary>
         <div class="card-body">
           {#if data.children.length}
-            <div class="child-grid">
+            <div class="cabinet">
               {#each data.children as child (child.id)}
-                <a class="child-card" href={h(`/locations/${child.id}`)}>
-                  <span class="child-card-icon"><Icon name="folder" size={17} /></span>
-                  <span style="min-width: 0; flex: 1;">
-                    <span class="child-card-name truncate" style="display: block;">{child.name}</span>
-                    <span class="child-card-meta">
-                      {plural(child.total_item_count, 'item')}
-                      {#if child.child_count}· {plural(child.child_count, 'sublocation')}{/if}
+                <a class="drawer" href={h(`/locations/${child.id}`)}>
+                  <span class="drawer-label">
+                    <span class="drawer-name">{child.name}</span>
+                    <span class="drawer-meta">
+                      {plural(child.total_item_count, 'item')}{#if child.child_count}, {plural(child.child_count, 'sublocation')}{/if}
                     </span>
                   </span>
-                  <Icon name="chevronRight" size={15} />
                 </a>
               {/each}
             </div>

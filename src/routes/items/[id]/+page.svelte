@@ -76,7 +76,7 @@
 
 <div class="detail-head">
   <div>
-    <div class="row" style="margin-bottom: 6px;">
+    <div class="row" style="margin-bottom: 10px;">
       {#if item.category}
         <a class="badge badge-accent" href={h(`/items?category=${encodeURIComponent(item.category)}`)}>
           {#if item.category_icon}<Icon name={item.category_icon} size={11} />{/if}
@@ -1197,6 +1197,10 @@
     color: var(--text-soft);
   }
 
+  .service-details {
+    max-width: 100%;
+  }
+
   .service-details > summary {
     list-style: none;
     cursor: pointer;
@@ -1216,7 +1220,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    min-width: min(340px, 80vw);
+    min-width: min(340px, 100%);
   }
 
   .service-upload-toggle {

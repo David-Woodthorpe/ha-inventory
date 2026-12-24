@@ -36,10 +36,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">
-      <Icon name="archive" size={13} />
-      System
-    </div>
     <h1 class="page-title">Backup &amp; restore</h1>
     <p class="page-sub">Download a ZIP with the SQLite database and every uploaded file, or restore one.</p>
   </div>
@@ -69,25 +65,21 @@
 
 <div class="stat-grid" style="margin-bottom: 22px;">
   <div class="stat">
-    <div class="stat-icon"><Icon name="archive" size={19} /></div>
     <div class="stat-label">Database size</div>
     <div class="stat-value">{formatBytes(data.database.size)}</div>
     <div class="stat-foot">{data.database.name} in the data directory</div>
   </div>
   <div class="stat">
-    <div class="stat-icon"><Icon name="history" size={19} /></div>
     <div class="stat-label">Last modified</div>
     <div class="stat-value" style="font-size: 19px;">{formatDateTime(data.database.modified)}</div>
     <div class="stat-foot">Server time (UTC)</div>
   </div>
   <div class="stat">
-    <div class="stat-icon"><Icon name="box" size={19} /></div>
     <div class="stat-label">Items</div>
     <div class="stat-value">{formatNumber(data.stats.item_count)}</div>
     <div class="stat-foot">{plural(data.stats.location_count, 'location')}</div>
   </div>
   <div class="stat">
-    <div class="stat-icon"><Icon name="file" size={19} /></div>
     <div class="stat-label">Uploaded files</div>
     <div class="stat-value">{formatNumber(data.uploads.files)}</div>
     <div class="stat-foot">{formatBytes(data.uploads.size)} in uploads</div>

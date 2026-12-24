@@ -118,7 +118,7 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    padding: 12px 20px;
+    padding: 12px 22px;
     break-inside: avoid;
   }
 
