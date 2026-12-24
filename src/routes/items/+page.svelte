@@ -109,10 +109,6 @@
         CSV
       </a>
     {/if}
-    <a class="btn btn-primary" href={h('/items/new')}>
-      <Icon name="plus" size={16} />
-      Add item
-    </a>
   </div>
 </div>
 
@@ -247,7 +243,7 @@
             indeterminate={selectedIds.length > 0 && !allSelected}
             onchange={toggleAll}
           />
-          Select all on this page
+          {selectedIds.length} selected
         </label>
         <button class="btn bulk-scan" type="button" onclick={() => scanner.open()}>
           <Icon name="scan" size={15} />
@@ -286,7 +282,21 @@
       <table class="data catalogue-table">
         <thead>
           <tr>
-            <th class="catalogue-select-cell"><span class="sr-only">Select</span></th>
+            <th class="catalogue-select-cell">
+              {#if enhanced}
+                <label class="catalogue-select-item">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    indeterminate={selectedIds.length > 0 && !allSelected}
+                    onchange={toggleAll}
+                    aria-label="Select all on this page"
+                  />
+                </label>
+              {:else}
+                <span class="sr-only">Select</span>
+              {/if}
+            </th>
             <th>Item</th>
             <th class="hide-sm">Category</th>
             <th class="hide-sm">Location</th>
@@ -295,7 +305,7 @@
               <th class="num hide-sm">Value</th>
             {/if}
             <th class="hide-sm">Updated</th>
-            <th></th>
+            <th class="catalogue-open"></th>
           </tr>
         </thead>
         <tbody>

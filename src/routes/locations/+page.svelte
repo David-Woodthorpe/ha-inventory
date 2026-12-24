@@ -92,10 +92,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">
-      <Icon name="pin" size={13} />
-      Storage
-    </div>
     <h1 class="page-title">Locations</h1>
     <p class="page-sub">
       A nested map of where things live. For example: Office → Drawer unit 1 → Drawer 1a.
@@ -116,18 +112,12 @@
 </div>
 
 {#if data.tree.length}
-  <div class="card">
-    <div class="card-head">
-      <h2>Location tree</h2>
-      <span class="hint">{plural(data.tree.length, 'top-level location')}</span>
-    </div>
-    <div class="card-body" style="padding: 10px;">
-      <div class="tree">
-        {#each data.tree as location (location.id)}
-          {@render node(location)}
-        {/each}
+  <div class="tree-cards">
+    {#each data.tree as location (location.id)}
+      <div class="card tree">
+        {@render node(location)}
       </div>
-    </div>
+    {/each}
   </div>
 {:else}
   <div class="card">
@@ -145,3 +135,19 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .tree-cards {
+    display: grid;
+    gap: 14px;
+  }
+
+  .tree {
+    padding: 12px;
+  }
+
+  .tree > :global(.tree-node > .tree-row > .tree-name) {
+    font-size: 18px;
+    font-weight: 680;
+  }
+</style>

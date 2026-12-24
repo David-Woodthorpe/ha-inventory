@@ -363,7 +363,6 @@
 <div class="detail-head">
   <div>
     <div class="row" style="margin-bottom: 6px;">
-      <span class="badge badge-accent"><Icon name="pin" size={11} /> Location</span>
       {#if location.code}
         <span class="badge badge-outline mono">{location.code}</span>
       {/if}
@@ -951,6 +950,17 @@
     -webkit-line-clamp: 3;
     line-clamp: 3;
     -webkit-box-orient: vertical;
+  }
+
+  .map-bin {
+    container-type: size;
+  }
+
+  /* Shallow bins only have room for their name. */
+  @container (max-height: 44px) {
+    .map-bin-meta {
+      display: none !important;
+    }
   }
 
   .map-bin-meta {

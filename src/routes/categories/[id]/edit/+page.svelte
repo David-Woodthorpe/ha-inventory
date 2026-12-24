@@ -26,7 +26,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">Catalogue</div>
     <h1 class="page-title">Edit category</h1>
     <p class="page-sub">
       Update the name, description, icon or image for <strong>{data.category.name}</strong>.

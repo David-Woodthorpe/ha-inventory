@@ -18,71 +18,30 @@
   <title>Overview · Inventory</title>
 </svelte:head>
 
-<div class="page-head overview-head">
+<section class="hero">
   <div>
-    <div class="eyebrow">
-      <Icon name="dashboard" size={13} />
-      Workspace
-    </div>
-    <h1 class="page-title">Overview</h1>
-    <p class="page-sub">Everything in your workshop, at a glance.</p>
-  </div>
-  <div class="page-actions">
-    <a class="btn" href={h('/locations/new')}>
-      <Icon name="pin" size={16} />
-      Add location
-    </a>
-    <a class="btn btn-primary" href={h('/items/new')}>
-      <Icon name="plus" size={16} />
-      Add item
-    </a>
-  </div>
-</div>
-
-{#if stats.low_stock_count > 0}
-  <a class="overview-restock" href={h('/items?low=1')}>
-    <Icon name="alert" size={17} />
-    <span><strong>{plural(stats.low_stock_count, 'item')}</strong> low on stock</span>
-    <span class="overview-review">Review <Icon name="chevronRight" size={15} /></span>
-  </a>
-{/if}
-
-<div class="stat-grid overview-stats" class:empty-inventory={isEmpty}>
-  <div class="stat">
-    <div class="stat-icon"><Icon name="box" size={19} /></div>
-    <div class="stat-label">Items</div>
-    <div class="stat-value">{formatNumber(stats.item_count)}</div>
-  </div>
-  <div class="stat">
-    <div class="stat-icon"><Icon name="pin" size={19} /></div>
-    <div class="stat-label">Locations</div>
-    <div class="stat-value">{formatNumber(stats.location_count)}</div>
-    <div class="stat-foot">Nested storage tree</div>
-  </div>
-  <div class="stat overview-low-stat" class:stat-accent={stats.low_stock_count > 0}>
-    <div class="stat-icon"><Icon name="alert" size={19} /></div>
-    <div class="stat-label">Low stock</div>
-    <div class="stat-value">{formatNumber(stats.low_stock_count)}</div>
-    <div class="stat-foot">
-      {#if stats.low_stock_count > 0}
-        <a class="link" href={h('/items?low=1')}>Review items</a>
+    <h1>
+      {#if isEmpty}
+        Nothing stored yet
       {:else}
-        Everything is above its threshold
+        {plural(stats.item_count, 'item')} in {plural(stats.location_count, 'location')}
       {/if}
-    </div>
+    </h1>
+    {#if !isEmpty}
+      <p>
+        {#if data.pricingEnabled}Worth {formatMoney(stats.total_value, stats.currency)} at unit price.{/if}
+        {#if stats.low_stock_count > 0}
+          <a href={h('/items?low=1')}>{plural(stats.low_stock_count, 'item')} running low</a>
+        {:else}
+          Nothing is running low.
+        {/if}
+      </p>
+    {/if}
   </div>
-  {#if data.pricingEnabled}
-    <div class="stat">
-      <div class="stat-icon"><Icon name="tag" size={19} /></div>
-      <div class="stat-label">Inventory value</div>
-      <div class="stat-value">{formatMoney(stats.total_value, stats.currency)}</div>
-      <div class="stat-foot">Estimated at unit price</div>
-    </div>
-  {/if}
-</div>
+</section>
 
 {#if isEmpty}
-  <div class="card">
+  <div class="card first-run">
     <div class="card-body">
       <div class="empty" style="padding-bottom: 24px;">
         <div class="empty-icon"><Icon name="box" size={24} /></div>
@@ -125,247 +84,294 @@
     </div>
   </div>
 {:else}
-  <div class="dash-grid">
-    <div class="stack">
-      <div class="card">
-        <div class="card-head">
-          <h2>Recently added</h2>
-          <a class="link small" href={h('/items?sort=created_at')}>View all</a>
-        </div>
-        {#if data.recent.length}
-          <div class="recent-list">
-            {#each data.recent as item (item.id)}
-              <a class="recent-row" href={h(`/items/${item.id}`)}>
-                <ItemThumb {item} />
-                <div style="min-width: 0;">
-                  <div class="recent-name truncate">{item.name}</div>
-                  <div class="recent-sub truncate">
-                    {item.category ?? 'Uncategorised'}
-                    {#if item.location}· {item.location.path_label}{/if}
-                  </div>
-                </div>
-                <div class="recent-qty">
-                  <div class="qty" class:low={item.low_stock} class:zero={item.quantity <= 0}>
-                    {formatNumber(item.quantity)}
-                  </div>
-                  <div class="recent-sub">{item.unit}</div>
-                </div>
-              </a>
-            {/each}
-          </div>
-        {:else}
-          <div class="empty">
-            <p>No items yet.</p>
-          </div>
-        {/if}
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>Low stock</h2>
-          {#if data.lowStock.length}
-            <a class="link small" href={h('/items/reorder')}>Reorder list</a>
-          {/if}
-        </div>
+  <div class="top-row">
+    <section class="card">
+      <div class="card-head">
+        <h2>Running low</h2>
         {#if data.lowStock.length}
-          <div class="table-wrap">
-            <table class="data">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th class="num">On hand</th>
-                  <th class="num hide-sm">Threshold</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each data.lowStock as item (item.id)}
-                  <tr>
-                    <td>
-                      <a class="cell-main" href={h(`/items/${item.id}`)}>
-                        <ItemThumb {item} />
-                        <span>
-                          <span class="cell-title">{item.name}</span>
-                          <span class="cell-sub">{item.location?.path_label ?? 'Unassigned'}</span>
-                        </span>
-                      </a>
-                    </td>
-                    <td class="num">
-                      <span class="qty" class:zero={item.quantity <= 0} class:low={item.low_stock}>
-                        {formatNumber(item.quantity)} {item.unit}
-                      </span>
-                    </td>
-                    <td class="num hide-sm muted">{formatNumber(item.min_quantity)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {:else}
-          <div class="empty" style="padding: 34px 20px;">
-            <div class="empty-icon" style="width: 42px; height: 42px;">
-              <Icon name="check" size={20} />
-            </div>
-            <p>Nothing is below its low-stock threshold.</p>
-          </div>
+          <a class="link" href={h('/items/reorder')}>Reorder list</a>
         {/if}
       </div>
-    </div>
-
-    <div class="stack">
-      <div class="card">
-        <div class="card-head">
-          <h2>Top categories</h2>
-          <a class="link small" href={h('/items')}>Browse</a>
-        </div>
-        <div class="card-body">
-          {#if data.categories.length}
-            <div class="category-bar">
-              {#each data.categories as category (category.category)}
-                <a class="category-row" href={h(`/items?category=${encodeURIComponent(category.category)}`)}>
-                  <span class="category-name">
-                    {#if category.image_url}
-                      <img class="category-thumb" src={h(category.image_url)} alt="" loading="lazy" />
-                    {:else}
-                      <span class="category-icon">
-                        <Icon name={category.icon ?? 'tag'} size={13} />
-                      </span>
-                    {/if}
-                    <span class="truncate">{category.category}</span>
-                  </span>
-                  <span class="category-track">
-                    <span
-                      class="category-fill"
-                      style={`width: ${Math.max(4, (category.count / maxCategory) * 100)}%`}
-                    ></span>
-                  </span>
-                  <span class="category-count">{category.count}</span>
-                </a>
-              {/each}
-            </div>
-          {:else}
-            <p class="muted small">Add categories to your items to see a breakdown here.</p>
-          {/if}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>Locations</h2>
-          <a class="link small" href={h('/locations')}>Manage</a>
-        </div>
-        <div class="card-body" style="padding: 10px 12px;">
-          {#if data.locations.length}
-            <div class="stack-sm">
-              {#each data.locations as location (location.id)}
-                <a class="child-card" href={h(`/locations/${location.id}`)}>
-                  <span class="child-card-icon"><Icon name="folder" size={17} /></span>
-                  <span style="min-width: 0;">
-                    <span class="child-card-name truncate" style="display: block;">{location.name}</span>
-                    <span class="child-card-meta">
-                      {plural(location.total_item_count, 'item')}
-                      {#if location.child_count}· {plural(location.child_count, 'sublocation')}{/if}
+      {#if data.lowStock.length}
+        <ul class="rows">
+          {#each data.lowStock as item (item.id)}
+            <li>
+              <a href={h(`/items/${item.id}`)}>
+                <ItemThumb {item} />
+                <span class="what">
+                  <span class="cell-title">{item.name}</span>
+                  <span class="where">{item.location?.path_label ?? 'Unassigned'}</span>
+                </span>
+                <span class="level">
+                  <span class="amount">
+                    <span class="qty" class:zero={item.quantity <= 0} class:low={item.low_stock}>
+                      {formatNumber(item.quantity)} {item.unit}
                     </span>
+                    min {formatNumber(item.min_quantity)}
                   </span>
-                  <Icon name="chevronRight" size={15} />
-                </a>
-              {/each}
-            </div>
-          {:else}
-            <div class="empty" style="padding: 26px 12px;">
-              <p class="small">No locations yet. <a class="link" href={h('/locations/new')}>Create one</a>.</p>
-            </div>
-          {/if}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-body">
-          <div class="row" style="align-items: flex-start;">
-            <span class="child-card-icon" style="flex: none;"><Icon name="sparkles" size={18} /></span>
-            <div>
-              <strong class="small">AI-ready API</strong>
-              <p class="small muted" style="margin-top: 3px;">
-                Every item, location and file is available over a clean REST API. Point an agent at
-                <a class="link" href={h('/llms.txt')}>/llms.txt</a>.
-              </p>
-              <a class="btn btn-sm" href={h('/api')} style="margin-top: 10px;">
-                <Icon name="code" size={14} />
-                API &amp; AI
+                  <span class="gauge" class:zero={item.quantity <= 0}>
+                    <span style={`width: ${Math.max(0, Math.min(100, (item.quantity / item.min_quantity) * 50))}%`}></span>
+                  </span>
+                </span>
               </a>
-            </div>
-          </div>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <div class="empty">
+          <div class="empty-icon"><Icon name="check" size={22} /></div>
+          <p>Everything is above its low-stock threshold.</p>
         </div>
+      {/if}
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Recently added</h2>
+        <a class="link" href={h('/items?sort=created_at')}>View all</a>
       </div>
-    </div>
+      <ul class="rows">
+        {#each data.recent as item (item.id)}
+          <li>
+            <a href={h(`/items/${item.id}`)}>
+              <ItemThumb {item} />
+              <span class="what">
+                <span class="cell-title">{item.name}</span>
+                <span class="where">{item.location?.path_label ?? item.category ?? 'Unassigned'}</span>
+              </span>
+              <span class="amount"><span class="qty">{formatNumber(item.quantity)}</span> {item.unit}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
   </div>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>Locations</h2>
+      <a class="link" href={h('/locations')}>All locations</a>
+    </div>
+    {#if data.locations.length}
+      <div class="cabinet">
+        {#each data.locations as location (location.id)}
+          <a class="drawer" href={h(`/locations/${location.id}`)}>
+            <span class="drawer-label">
+              <span class="drawer-name">{location.name}</span>
+              <span class="drawer-meta">
+                {plural(location.total_item_count, 'item')}{#if location.child_count}, {plural(location.child_count, 'sublocation')}{/if}
+              </span>
+            </span>
+          </a>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted">No locations yet. <a class="link" href={h('/locations/new')}>Add a location</a></p>
+    {/if}
+  </section>
+
+  {#if data.categories.length}
+    <section class="block">
+      <div class="block-head">
+        <h2>Categories</h2>
+        <a class="link" href={h('/categories')}>All categories</a>
+      </div>
+      <div class="category-bar">
+          {#each data.categories as category (category.category)}
+            <a class="category-row" href={h(`/items?category=${encodeURIComponent(category.category)}`)}>
+              <span class="category-name">
+                {#if category.image_url}
+                  <img class="category-thumb" src={h(category.image_url)} alt="" loading="lazy" />
+                {:else}
+                  <span class="category-icon">
+                    <Icon name={category.icon ?? 'tag'} size={13} />
+                  </span>
+                {/if}
+                <span class="truncate">{category.category}</span>
+              </span>
+              <span class="category-track">
+                <span
+                  class="category-fill"
+                  style={`width: ${Math.max(4, (category.count / maxCategory) * 100)}%`}
+                ></span>
+              </span>
+              <span class="category-count">{category.count}</span>
+            </a>
+          {/each}
+      </div>
+    </section>
+  {/if}
 {/if}
 
 <style>
-  .overview-restock {
-    display: none;
+  /* The header's dark band carries on behind the headline and the first cards. */
+  .hero {
+    margin-top: -40px;
+    padding: 44px 0 100px;
+    background: var(--sidebar-bg);
+    color: #fff;
+    /* Edge to edge without widening the page: a shadow never adds scrolling. */
+    box-shadow: 0 0 0 100vmax var(--sidebar-bg);
+    clip-path: inset(0 -100vmax);
   }
 
-  @media (max-width: 720px) {
-    .overview-restock {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 48px;
-      margin-bottom: 12px;
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--warning-soft);
-      color: var(--warning);
-      font-size: 14px;
+  h1 {
+    font-size: clamp(30px, 4.6vw, 52px);
+    font-weight: 740;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+  }
+
+  .hero p {
+    margin-top: 12px;
+    font-size: 16px;
+    color: var(--sidebar-text);
+  }
+
+  .hero p a {
+    color: #f7c66b;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .top-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: -64px;
+  }
+
+  .first-run {
+    position: relative;
+    margin-top: -64px;
+  }
+
+  .rows {
+    margin: 8px 0 0;
+    padding: 0 10px 10px;
+    list-style: none;
+  }
+
+  .rows a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 62px;
+    padding: 8px 12px;
+    border-radius: 9px;
+  }
+
+  .rows a:hover {
+    background: var(--surface-3);
+  }
+
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .what > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .where,
+  .amount {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .amount {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .level {
+    flex: none;
+    width: 128px;
+  }
+
+  /* Twice the threshold is full, so the notch halfway along marks the threshold. */
+  .gauge {
+    position: relative;
+    display: block;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 3px;
+    background: var(--warning-soft);
+    overflow: hidden;
+  }
+
+  .gauge.zero {
+    background: var(--danger-soft);
+  }
+
+  .gauge span {
+    display: block;
+    height: 100%;
+    background: var(--warning);
+  }
+
+  .gauge::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--surface);
+  }
+
+  .block {
+    margin-top: 44px;
+  }
+
+  .block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .card-head h2 {
+    font-size: 18px;
+  }
+
+  .block .category-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+
+  @media (max-width: 960px) {
+    .hero {
+      margin-top: -24px;
+      padding: 24px 0 84px;
     }
 
-    .overview-review {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      margin-left: auto;
-      font-weight: 600;
+    .top-row,
+    .block .category-bar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .rows {
+      padding-inline: 4px;
     }
 
-    .overview-stats {
-      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-      gap: 0;
-      padding-block: 4px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .overview-stats .stat {
-      min-width: 0;
-      padding: 8px 10px;
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-    }
-
-    .overview-stats .stat + .stat {
-      border-left: 1px solid var(--border);
-    }
-
-    .overview-stats .stat-value {
-      font-size: clamp(14px, 4.5vw, 22px);
-      overflow-wrap: anywhere;
-    }
-
-    .overview-stats .stat-label {
-      font-size: 12px;
-    }
-
-    .overview-stats :is(.stat-icon, .stat-foot, .overview-low-stat),
-    .overview-stats.empty-inventory {
-      display: none;
-    }
-
-    .overview-head .eyebrow {
-      display: none;
+    .level {
+      width: 92px;
     }
   }
 </style>

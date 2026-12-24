@@ -420,7 +420,7 @@ details.
 
 ### Backups
 
-Open **System → Backup & restore** in the sidebar (or `/backup`) to download a full backup and to
+Open **Backup & restore** from the menu (or `/backup`) to download a full backup and to
 restore one. The download is a ZIP archive containing `inventory.db` (created with SQLite's
 `VACUUM INTO`, so it is safe while the app is running) and every file in `data/uploads/` under
 `uploads/` — photos, documents, service receipts and category images.

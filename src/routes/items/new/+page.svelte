@@ -11,7 +11,6 @@
 
 <div class="page-head">
   <div>
-    <div class="eyebrow">Catalogue</div>
     <h1 class="page-title">{data.copiedFrom ? 'Add another item' : 'Add item'}</h1>
     <p class="page-sub">
       {#if data.copiedFrom}
